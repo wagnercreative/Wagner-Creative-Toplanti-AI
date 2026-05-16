@@ -1,0 +1,300 @@
+═══════════════════════════════════════════════════════════════
+  WAGNER CREATIVE // Multi-AI Sahne Simülatörü
+  KURULUM ve KULLANIM REHBERİ
+═══════════════════════════════════════════════════════════════
+
+Bilgisayarında çalışan, birden fazla yapay zekayı bir araya getiren
+sesli bir sohbet aracı. Kendi aralarında tartışırlar, sana itiraz
+ederler, takılırlar. Mahkeme, yatırımcı paneli, melek/şeytan gibi
+hazır sahneler var.
+
+
+═══════════════════════════════════════════════════════════════
+  GEREKLİLİKLER
+═══════════════════════════════════════════════════════════════
+
+* Windows 10 veya 11
+* Google Chrome ya da Microsoft Edge tarayıcı
+  (Firefox tam çalışmıyor, Safari Windows'ta yok)
+* OpenAI API anahtarı (ücretli — aşağıda anlatıyorum)
+* Mikrofon (sesli konuşmak için)
+* İnternet bağlantısı
+
+
+═══════════════════════════════════════════════════════════════
+  ADIM 1 — OPENAI API ANAHTARI AL
+═══════════════════════════════════════════════════════════════
+
+1. Tarayıcında şu adresi aç:
+   https://platform.openai.com/api-keys
+
+2. Hesabın yoksa "Sign up" ile aç.
+   (Google hesabınla hızlıca girebilirsin)
+
+3. Sol menüden "Billing" (Faturalandırma) kısmına gir.
+   Kart bilgilerini ekle ve EN AZ 5 DOLAR yükle.
+   (5 dolarla haftalarca rahatça kullanabilirsin)
+
+4. Sol menüden "API keys" — "Create new secret key" tıkla.
+   İsim ver (örn. "nexus"), oluştur.
+
+5. Çıkan "sk-..." ile başlayan uzun yazıyı KOPYALA.
+   Bir Notepad'e yapıştır, kaybetme.
+   (Bu pencereyi kapatınca anahtarı bir daha gösterilmez!)
+
+
+═══════════════════════════════════════════════════════════════
+  ADIM 2 — KLASÖRÜ HAZIRLA
+═══════════════════════════════════════════════════════════════
+
+Sana gönderilen klasörü Masaüstüne kopyala. İçinde şunlar olmalı:
+
+  - index.html       (uygulamanın kendisi)
+  - serve.ps1        (yerel sunucu)
+  - BASLAT.bat       (çalıştırıcı)
+  - BENI_OKU.txt     (bu dosya)
+  - manifest.json    (PWA tanımı — masaüstüne yükleme)
+  - icon.svg         (uygulama simgesi)
+  - sw.js            (offline destek)
+
+Klasörün adı fark etmez, sadece bu dosyalar bir arada olsun.
+
+
+═══════════════════════════════════════════════════════════════
+  ADIM 3 — ÇALIŞTIR
+═══════════════════════════════════════════════════════════════
+
+"BASLAT.bat" dosyasına ÇİFT TIKLA.
+
+* Siyah bir komut penceresi açılır. KAPATMA, açık kalsın.
+* Tarayıcın otomatik açılır (http://localhost:8080).
+
+Windows ilk seferde "bu dosya güvenli mi?" diye sorabilir:
+"Daha fazla bilgi" — "Yine de çalıştır" seç.
+
+
+═══════════════════════════════════════════════════════════════
+  ADIM 4 — İLK KULLANIM
+═══════════════════════════════════════════════════════════════
+
+1. Splash ekranında bir SAHNE seç:
+
+   🌐 KONSEY            → Özgür sohbet, 1-5 farklı kişilik
+   ⚖️ AI MAHKEMESİ      → Bir olay anlat, panel karar versin
+   😇 MELEK vs ŞEYTAN   → Bir ikilem paylaş, iki zıt ses
+   ⏳ ZAMAN PANELİ      → 1900, 2024, 2100 perspektifleri
+   💼 YATIRIMCI PANELİ  → İş fikrini sun, sorgu yesin
+   🔥 SICAK KOLTUK      → Kendini tanıt, 3 AI seni roast etsin
+   🍽️ TÜRK SOFRASI      → Anne, baba, abla, dayı, yenge
+   ☕ KAFE SOHBETİ      → 3 yakın arkadaş dedikodu yapar
+   💔 İLİŞKİ PANELİ     → Ex, mevcut sevgili, kıskanç arkadaş
+   🎤 TALK SHOW         → Sunucu + bilim insanı + komedyen
+   📰 GÜNDEM            → Haber yapıştır, 3 görüş tartışsın
+   ✨ YENİ SAHNE YARAT  → Kendi karakterlerini oluştur (annem, patronum vs)
+
+2. KONSEY seçtiysen 1-5 arası katılımcı sayısı belirle.
+   (Diğerlerinin sayısı sabit)
+
+3. "OpenAI API Anahtarı" kutusuna kopyaladığın anahtarı yapıştır.
+   (Bir kere yapıştırınca kaydedilir, tekrar girmeye gerek yok)
+
+4. Model seç:
+   * gpt-4o-mini  → Hızlı + ucuz (önerilen)
+   * gpt-4o       → En kaliteli ama daha pahalı
+
+5. "// BAŞLAT" butonuna bas.
+
+6. Tarayıcı mikrofon izni ister:
+   "Siteyi ziyaret ederken izin ver" seç (en üstteki seçenek)
+   Bir kez izin verince bir daha sormaz.
+
+
+═══════════════════════════════════════════════════════════════
+  NASIL KONUŞURUM?
+═══════════════════════════════════════════════════════════════
+
+Üç yol var:
+
+🎤 BASILI TUT (varsayılan, önerilen):
+* Alttaki "BASILI TUT" butonuna fareyle bas ve TUT
+* Ya da klavyede SPACE tuşunu basılı tut
+* Basılıyken konuş, ekranda "🔴 KAYIT" görünür
+* Bıraktığın an yakaladığı her şeyi gönderir
+* AI'lar sen bırakana kadar ASLA araya girmez
+
+🎙️ ELLER SERBEST (opsiyonel):
+* Üst köşeden "ELLER SERBEST"i AÇ
+* Sürekli dinler, 1-2 sn susunca otomatik gönderir
+* AI konuşurken mikrofon kapanır
+
+⌨️ YAZARAK:
+* Alttaki kutuya yaz, ENTER'a bas
+
+
+═══════════════════════════════════════════════════════════════
+  ÜST SAĞ KÖŞEDEKİ BUTONLAR
+═══════════════════════════════════════════════════════════════
+
+🎙️ ELLER SERBEST  → Sürekli mikrofon dinleme aç/kapat
+🔊 SES            → AI'ların sesli cevap vermesi aç/kapat
+⚡ REALTIME       → Gerçek zamanlı sesli sohbet (tek karakter, ~4x maliyet)
+💡 ÖRNEK          → Önerilen prompt'ları göster (kararsızsan)
+⚡ TARTIŞTIR      → AI'lar kendi aralarında tartışsın
+📝 ÖZET           → Şu ana kadarki konuşmanın özetini al
+SIFIRLA           → Konuşmayı temizle (hafıza otomatik kaydedilir)
+
+
+═══════════════════════════════════════════════════════════════
+  AI MAHKEMESİ — ÖZEL KULLANIM
+═══════════════════════════════════════════════════════════════
+
+Mahkeme sahnesini seçip BAŞLAT'a basınca DURUŞMA KURULUMU çıkar:
+
+🧍 TEK TARAF   → Sadece sen davacısın, kendini anlatırsın
+🧍🧍 İKİ TARAF  → Davacı + davalı isimleri girilir, ikiniz de
+                  sırayla konuşursunuz (alttaki çubuktan taraf seç)
+
+* AV. BERK seni/davacıyı savunur, AV. EZGİ karşı taraf
+* Avukatlar hararetle tartışır, HÂKİM düzeni sağlar
+* "karar ver" dersen hâkim hüküm verir
+* Karar gelince tam ekran ⚖️ overlay + "TUTANAĞI İNDİR"
+* Karardan sonra "itiraz ediyorum" dersen TEMYİZ açılır
+
+
+═══════════════════════════════════════════════════════════════
+  YENİ ÖZELLİKLER
+═══════════════════════════════════════════════════════════════
+
+✨ KENDİ SAHNENİ YARAT
+Splash ekranındaki "✨ YENİ SAHNE YARAT" kutusuna tıkla.
+2-5 karakter ekle: ad, rol, renk, ses, kişilik tanımı.
+Annenle konuşmak ister misin? Hayali sevgilinle? Patronunla?
+Sahneni JSON olarak indirip arkadaşlarınla paylaşabilirsin
+(onlar da "JSON YÜKLE" ile aynı sahneyi açar).
+
+🧠 KALICI HAFIZA
+AI'lar önceki oturumları hatırlar. Sahneye geri döndüğünde
+"Geçen hafta bahsettiğin işten ne haber?" diyebilirler.
+SIFIRLA'ya bastığında o sahnenin hafızası otomatik özetlenip
+kaydedilir. Bir daha açtığında orada olur.
+
+🔥 SICAK KOLTUK / ROAST
+Yeni bir sahne — kendini tanıt (yaş, iş, hobi), 3 AI seni
+acımasızca dalga geçer. Reels için ideal içerik.
+
+📱 UYGULAMA GİBİ YÜKLE (PWA)
+http://localhost:8080 açıkken Chrome adres çubuğunun sağında
+yükleme ikonu çıkar. Tıklarsan masaüstüne uygulama olarak yüklenir.
+
+
+═══════════════════════════════════════════════════════════════
+  KAPANIŞ
+═══════════════════════════════════════════════════════════════
+
+İşin bitince:
+1. Tarayıcı sekmesini kapat
+2. Siyah komut penceresini de kapat (X butonu)
+
+Tekrar kullanmak istediğinde sadece BASLAT.bat'a çift tıkla.
+
+
+═══════════════════════════════════════════════════════════════
+  MALİYET (NE KADAR TUTAR?)
+═══════════════════════════════════════════════════════════════
+
+Çok ucuz. Yaklaşık değerler:
+
+* Yazılı sohbet (gpt-4o-mini): 1 saat yoğun kullanım ≈ 0.20$ - 0.50$
+* Sesli yanıt (TTS):           1000 karakter ≈ 0.015$
+* Toplam: 5$ ile haftalarca rahat kullanırsın
+
+OpenAI hesabında "Usage" sayfasından harcamanı takip edebilirsin.
+
+
+═══════════════════════════════════════════════════════════════
+  SORUN ÇÖZME
+═══════════════════════════════════════════════════════════════
+
+❓ BASLAT.bat çalışmıyor / pencere hemen kapanıyor
+   → Sağ tık — "Yönetici olarak çalıştır" dene
+   → Antivirüs engelliyor olabilir, geçici olarak kapat
+
+❓ "powershell çalıştırılamıyor" hatası
+   → Windows aramaya "powershell" yaz
+   → Sağ tık "Yönetici olarak çalıştır"
+   → Şu komutu yapıştır ve ENTER:
+     Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   → Y yaz, ENTER. Sonra BASLAT.bat'ı tekrar dene.
+
+❓ Mikrofon izni her seferinde soruyor
+   → Açılır pencerede en ÜSTTEKİ seçeneği seç
+     ("Siteyi ziyaret ederken izin ver"), "Bu defalık" değil
+
+❓ AI'lar konuşmuyor / hata veriyor
+   → API anahtarın doğru mu? Tekrar kopyalamayı dene
+   → OpenAI hesabında bakiye var mı? (Billing sayfası)
+   → Tarayıcıda F12 — Console sekmesi → kırmızı yazıları oku
+
+❓ Mikrofon hiç çalışmıyor
+   → Chrome veya Edge kullandığından emin ol (Firefox değil)
+   → Windows ayarları — Gizlilik — Mikrofon → tarayıcı izinli mi?
+   → Mikrofon başka uygulamada açık mı? (Zoom vs. kapat)
+
+❓ Türkçe ses kötü / kekeliyor
+   → İnternet hızı yavaşsa olabilir
+   → Daha kısa konuş, AI da kısa cevap vermeye zorlanır
+   → "SES: KAPALI" yapıp yazılı kullanabilirsin
+
+❓ "Port 8080 kullanımda" hatası
+   → Başka bir uygulama portu kullanıyor olabilir
+   → Bilgisayarı yeniden başlat
+   → Veya serve.ps1 dosyasını Notepad'le aç,
+     "$port = 8080" satırını "$port = 8090" yap, kaydet
+
+❓ Hata: "Unable to find type [System.Web.HttpUtility]"
+   → Bu artık olmamalı, ama olursa serve.ps1 güncel değil demektir
+
+
+═══════════════════════════════════════════════════════════════
+  GİZLİLİK
+═══════════════════════════════════════════════════════════════
+
+* Konuşmaların OpenAI'ya gider (ChatGPT'ye güvendiğin kadar güven)
+* API anahtarın sadece senin tarayıcında durur (localStorage)
+* Bu yazılım hiçbir yere veri göndermez (OpenAI hariç)
+* Sunucu yalnızca senin bilgisayarında, dışarı kapalı (localhost)
+
+
+═══════════════════════════════════════════════════════════════
+  İLHAM — NE DENESEM?
+═══════════════════════════════════════════════════════════════
+
+⚖️ AI MAHKEMESİ:
+   "Arkadaşım borcumu 6 aydır ödemiyor"
+   "Komşumun köpeği bahçeme kaka yapıyor"
+   "Sevgilim sürekli telefonuma bakıyor"
+
+😇 MELEK vs ŞEYTAN:
+   "Eski sevgilime mesaj atayım mı?"
+   "İşten istifa edip kendi şirketimi kursam mı?"
+   "Annemle aramı düzeltmeli miyim?"
+
+💼 YATIRIMCI PANELİ:
+   "Köpek için Tinder uygulaması yapacağım"
+   "Yapay zeka ile şiir yazan startup"
+   "Mahallemde herkesin tanışacağı bir app"
+
+⏳ ZAMAN PANELİ:
+   "Aşk gerçek mi?"
+   "İnsanlık 100 yıl sonra hayatta mı?"
+   "Para mutluluk getirir mi?"
+
+🌐 KONSEY:
+   "Beni şımartın"
+   "Hayatımın en kötü kararıydı bunu yapmak"
+   "Bana iş fikri verin ama sıradan olmasın"
+
+
+═══════════════════════════════════════════════════════════════
+  İYİ EĞLENCELER!
+═══════════════════════════════════════════════════════════════

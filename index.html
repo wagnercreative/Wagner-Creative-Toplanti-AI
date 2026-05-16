@@ -1,0 +1,3133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WAGNER CREATIVE // Multi-AI Sahne Simülatörü</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#00e5ff" />
+<meta name="description" content="Birden fazla yapay zeka karakterini bir araya getirip sesli sohbet et." />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-0: #03060d;
+    --bg-1: #060b1a;
+    --cyan: #00e5ff;
+    --cyan-dim: #00e5ff33;
+    --magenta: #ff2dd1;
+    --gold: #ffd166;
+    --green: #66ffb2;
+    --red: #ff5e7e;
+    --txt: #cfe9ff;
+    --txt-dim: #6a8aa8;
+  }
+  html, body {
+    height: 100%;
+    background: radial-gradient(ellipse at 20% 0%, #0a1730 0%, var(--bg-0) 55%) fixed;
+    color: var(--txt);
+    font-family: "Segoe UI", "Consolas", "Courier New", monospace;
+    overflow: hidden;
+  }
+  body { position: relative; }
+
+  /* ===== Particle/Grid background ===== */
+  #grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      linear-gradient(transparent 95%, rgba(0,229,255,0.12) 95%) 0 0/40px 40px,
+      linear-gradient(90deg, transparent 95%, rgba(0,229,255,0.12) 95%) 0 0/40px 40px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift {
+    from { background-position: 0 0, 0 0; }
+    to   { background-position: 40px 40px, 40px 40px; }
+  }
+  #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  /* ===== Splash screen ===== */
+  #splash {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    background: radial-gradient(circle at center, rgba(0,229,255,0.08), transparent 60%), var(--bg-0);
+    text-align: center;
+    padding: 40px;
+    gap: 24px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #splash::-webkit-scrollbar { width: 8px; }
+  #splash::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.3); border-radius: 4px; }
+  #splash > * { flex-shrink: 0; }
+  .logo {
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: 10px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan-dim);
+    animation: pulseGlow 3s ease-in-out infinite;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .tagline {
+    color: var(--txt-dim);
+    letter-spacing: 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan-dim); }
+    50%      { text-shadow: 0 0 30px var(--cyan), 0 0 70px var(--cyan); }
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(8,18,38,0.85), rgba(4,8,18,0.85));
+    border: 1px solid rgba(0,229,255,0.25);
+    border-radius: 14px;
+    padding: 28px 36px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 60px rgba(0,229,255,0.08), inset 0 0 30px rgba(0,229,255,0.05);
+    max-width: 560px;
+    width: 100%;
+  }
+  .panel h2 {
+    font-size: 14px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 18px;
+  }
+  .count-row { display: flex; gap: 10px; justify-content: center; margin: 14px 0 18px; }
+  .count-btn {
+    width: 56px; height: 56px;
+    border: 1px solid rgba(0,229,255,0.4);
+    background: rgba(0,229,255,0.04);
+    color: var(--txt);
+    font-size: 22px; font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .count-btn:hover { background: rgba(0,229,255,0.15); transform: translateY(-2px); }
+  .count-btn.active {
+    background: var(--cyan); color: #001018;
+    box-shadow: 0 0 20px var(--cyan);
+  }
+
+  /* Sahne seçici */
+  .scene-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px; margin: 14px 0 18px;
+  }
+  .scene-tile {
+    padding: 14px 10px; cursor: pointer;
+    border: 1px solid rgba(0,229,255,0.25);
+    background: rgba(8,18,38,0.5);
+    border-radius: 12px;
+    text-align: center;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .scene-tile:hover { background: rgba(0,229,255,0.08); transform: translateY(-2px); }
+  .scene-tile.active {
+    background: linear-gradient(135deg, rgba(0,229,255,0.25), rgba(255,45,209,0.15));
+    border-color: var(--cyan);
+    box-shadow: 0 0 24px var(--cyan-dim);
+  }
+  .scene-emoji { font-size: 26px; margin-bottom: 6px; line-height: 1; }
+  .scene-tile-name { font-size: 11px; letter-spacing: 2px; font-weight: 800; color: var(--txt); }
+  .scene-tile-desc { font-size: 10px; color: var(--txt-dim); margin-top: 6px; line-height: 1.3; }
+  .scene-tile.active .scene-tile-name { color: var(--cyan); }
+  .scene-info {
+    font-size: 11px; color: var(--txt-dim); text-align: center;
+    line-height: 1.5; margin: 4px 0 8px;
+  }
+  .scene-tile-custom {
+    position: absolute; top: 6px; right: 6px;
+    font-size: 8px; padding: 2px 6px; border-radius: 4px;
+    background: var(--magenta); color: #fff; letter-spacing: 1px;
+  }
+  .scene-tile { position: relative; }
+  .scene-tile-new {
+    border-style: dashed;
+    background: rgba(255,45,209,0.05);
+    border-color: rgba(255,45,209,0.4);
+  }
+  .scene-tile-new:hover { background: rgba(255,45,209,0.15); }
+  .scene-tile-new .scene-tile-name { color: var(--magenta); }
+
+  /* Hızlı başlat prompt çipleri */
+  #splash-prompts { margin: 8px 0 0; display: none; }
+  .prompts-label {
+    font-size: 10px; color: var(--txt-dim); letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .prompts-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .prompt-chip {
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--txt);
+    padding: 7px 12px;
+    border-radius: 16px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .prompt-chip:hover {
+    background: rgba(0,229,255,0.18);
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+
+  /* Scene editor modal */
+  #scene-editor {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .editor-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+  }
+  .editor-panel {
+    position: relative; z-index: 1;
+    width: min(680px, 92vw); max-height: 92vh;
+    background: linear-gradient(180deg, #0a1525, #050810);
+    border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 14px;
+    display: flex; flex-direction: column;
+    box-shadow: 0 0 80px rgba(0,229,255,0.2);
+  }
+  .editor-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(0,229,255,0.2);
+  }
+  .editor-head h2 {
+    font-size: 14px; letter-spacing: 4px; color: var(--cyan);
+  }
+  .editor-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .editor-body::-webkit-scrollbar { width: 6px; }
+  .editor-body::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.3); border-radius: 3px; }
+  .editor-foot {
+    display: flex; gap: 8px; padding: 14px 20px;
+    border-top: 1px solid rgba(0,229,255,0.2);
+    align-items: center;
+  }
+  .editor-field { margin-bottom: 12px; }
+  .editor-field label {
+    display: block; font-size: 10px; color: var(--txt-dim);
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;
+  }
+  .editor-field input, .editor-field textarea {
+    width: 100%; padding: 10px 12px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--txt);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  .editor-field-row { display: flex; gap: 10px; }
+  .editor-section-title {
+    font-size: 11px; letter-spacing: 3px; color: var(--magenta);
+    text-transform: uppercase; margin: 18px 0 10px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(255,45,209,0.3);
+  }
+  .member-row {
+    background: rgba(8,18,38,0.7);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .member-row-head {
+    display: flex; gap: 8px; align-items: center; margin-bottom: 8px;
+  }
+  .member-row input, .member-row select {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,229,255,0.25);
+    color: var(--txt);
+    padding: 7px 9px;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .member-row .m-name { flex: 1; }
+  .member-row .m-color { width: 50px; padding: 2px; cursor: pointer; height: 32px; }
+  .member-row .m-voice { width: 110px; }
+  .member-row .m-role { width: 100%; margin-bottom: 6px; }
+  .member-row textarea {
+    width: 100%; min-height: 50px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,229,255,0.25);
+    color: var(--txt);
+    padding: 7px 9px;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12px;
+    resize: vertical;
+  }
+  .member-del {
+    position: absolute; top: 8px; right: 8px;
+    background: transparent; border: 1px solid var(--red);
+    color: var(--red); font-size: 11px;
+    padding: 3px 8px; border-radius: 4px; cursor: pointer;
+  }
+
+  /* Mahkeme kurulum — mod butonları */
+  .court-mode-row { display: flex; gap: 12px; margin-top: 8px; }
+  .court-mode-btn {
+    flex: 1; padding: 16px 12px; cursor: pointer;
+    background: rgba(8,18,38,0.6);
+    border: 1px solid rgba(0,229,255,0.25);
+    border-radius: 12px; color: var(--txt);
+    text-align: center; transition: all 0.2s; font-family: inherit;
+  }
+  .court-mode-btn:hover { background: rgba(0,229,255,0.1); }
+  .court-mode-btn.active {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(255,45,209,0.12));
+    box-shadow: 0 0 20px var(--cyan-dim);
+  }
+  .court-info-box {
+    margin-top: 14px; padding: 12px 14px;
+    background: rgba(255,209,102,0.08);
+    border: 1px solid rgba(255,209,102,0.3);
+    border-radius: 8px; font-size: 12px; color: var(--gold); line-height: 1.5;
+  }
+
+  /* Duruşma taraf çubuğu */
+  #court-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 24px;
+    border-top: 1px solid rgba(255,209,102,0.2);
+    background: rgba(43,24,16,0.6);
+  }
+  .court-bar-label { font-size: 11px; letter-spacing: 2px; color: var(--gold); font-weight: 800; }
+  .court-side-btn {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,209,102,0.4);
+    color: var(--txt);
+    padding: 7px 18px; border-radius: 18px;
+    cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; transition: all 0.2s;
+  }
+  .court-side-btn.active {
+    background: var(--gold); color: #1a1000;
+    box-shadow: 0 0 16px rgba(255,209,102,0.5);
+  }
+  .court-bar-hint { font-size: 11px; color: var(--txt-dim); }
+
+  /* KARAR overlay */
+  #verdict-overlay {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(20,8,4,0.92), rgba(0,0,0,0.97));
+    backdrop-filter: blur(10px);
+    animation: floatIn 0.5s ease-out;
+  }
+  .verdict-card {
+    width: min(620px, 92vw);
+    background: linear-gradient(180deg, #1a1206, #0a0603);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 36px 40px;
+    text-align: center;
+    box-shadow: 0 0 90px rgba(255,209,102,0.35);
+  }
+  .verdict-gavel {
+    font-size: 64px; margin-bottom: 8px;
+    animation: gavelHit 1.2s ease-out;
+  }
+  @keyframes gavelHit {
+    0% { transform: rotate(-35deg) translateY(-30px); opacity: 0; }
+    40% { transform: rotate(10deg) translateY(0); opacity: 1; }
+    55% { transform: rotate(-6deg); }
+    70% { transform: rotate(3deg); }
+    100% { transform: rotate(0); }
+  }
+  .verdict-title {
+    font-size: 24px; font-weight: 900; letter-spacing: 10px;
+    color: var(--gold); text-shadow: 0 0 20px rgba(255,209,102,0.6);
+    margin-bottom: 6px;
+  }
+  .verdict-standup {
+    font-size: 12px; letter-spacing: 4px; color: var(--txt-dim);
+    text-transform: uppercase; margin-bottom: 22px;
+  }
+  .verdict-text {
+    font-size: 17px; line-height: 1.7; color: #fff;
+    margin-bottom: 26px; white-space: pre-wrap;
+  }
+  .verdict-actions { display: flex; gap: 10px; justify-content: center; }
+
+  /* Floating mesaj (özet, prompt picker) */
+  .floating-msg {
+    position: fixed; bottom: 100px; right: 24px; z-index: 60;
+    width: min(440px, 90vw);
+    background: linear-gradient(180deg, rgba(10,20,40,0.96), rgba(3,8,18,0.96));
+    border: 1px solid var(--cyan);
+    border-radius: 12px;
+    box-shadow: 0 0 50px var(--cyan-dim);
+    backdrop-filter: blur(10px);
+    animation: floatIn 0.35s ease-out;
+  }
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fm-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(0,229,255,0.2);
+    font-size: 12px; letter-spacing: 3px; color: var(--cyan);
+    font-weight: 800;
+  }
+  .fm-close {
+    background: transparent; border: none; color: var(--txt-dim);
+    cursor: pointer; font-size: 14px;
+  }
+  .fm-body {
+    padding: 14px 16px;
+    font-size: 13px; line-height: 1.55;
+    max-height: 360px; overflow-y: auto;
+  }
+  input[type="text"], input[type="password"], select {
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--txt);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    margin-top: 8px;
+  }
+  input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 12px var(--cyan-dim); }
+  label { font-size: 12px; color: var(--txt-dim); text-transform: uppercase; letter-spacing: 2px; }
+  .btn-primary {
+    margin-top: 22px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    color: #001018;
+    border: none;
+    padding: 14px 32px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    box-shadow: 0 0 30px rgba(0,229,255,0.4);
+    transition: transform 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .helper { font-size: 11px; color: var(--txt-dim); margin-top: 8px; line-height: 1.5; }
+  .helper a { color: var(--cyan); text-decoration: none; }
+
+  /* ===== Main UI ===== */
+  #app { display: none; height: 100vh; flex-direction: column; position: relative; z-index: 1; }
+  #app.active { display: flex; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+    border-bottom: 1px solid rgba(0,229,255,0.15);
+    background: rgba(3,6,13,0.7);
+    backdrop-filter: blur(6px);
+  }
+  header .brand { font-weight: 800; letter-spacing: 8px; color: var(--cyan); font-size: 18px; }
+  header .status { font-size: 11px; color: var(--txt-dim); letter-spacing: 2px; text-transform: uppercase; }
+  header .status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); margin-right: 6px; box-shadow: 0 0 10px var(--green);
+    animation: blink 1.5s infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* ===== AI Panel (merkez sahne) ===== */
+  #ai-row {
+    display: flex; gap: 48px; padding: 40px 24px;
+    justify-content: center; align-items: center; flex-wrap: wrap;
+    flex: 1;
+  }
+  .ai-card {
+    flex: 0 1 300px;
+    min-width: 240px;
+    background: linear-gradient(180deg, rgba(10,20,40,0.55), rgba(3,8,18,0.55));
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 20px;
+    padding: 36px 24px;
+    text-align: center;
+    position: relative;
+    transition: all 0.5s cubic-bezier(0.34, 1.2, 0.6, 1);
+    transform-origin: center center;
+  }
+  .ai-card.thinking { border-color: var(--gold); box-shadow: 0 0 50px rgba(255,209,102,0.35); }
+  .ai-card.speaking {
+    border-color: var(--cyan);
+    box-shadow: 0 0 80px var(--cyan-dim), 0 20px 70px rgba(0,0,0,0.6);
+    transform: scale(1.18);
+    z-index: 3;
+  }
+  /* Konuşana ODAK: diğerleri solar, küçülür, blurlanır */
+  #ai-row:has(.ai-card.speaking) .ai-card:not(.speaking) {
+    opacity: 0.32;
+    transform: scale(0.86);
+    filter: blur(2px) grayscale(0.4);
+  }
+
+  /* Tepki emoji'si */
+  .react-emoji {
+    position: absolute;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 56px;
+    pointer-events: none;
+    animation: reactFloat 2.3s ease-out forwards;
+    z-index: 10;
+    text-shadow: 0 4px 14px rgba(0,0,0,0.5);
+  }
+  @keyframes reactFloat {
+    0%   { opacity: 0; transform: translate(-50%, 20px) scale(0.4) rotate(-10deg); }
+    18%  { opacity: 1; transform: translate(-50%, -30px) scale(1.4) rotate(8deg); }
+    35%  { opacity: 1; transform: translate(-50%, -55px) scale(1) rotate(-3deg); }
+    80%  { opacity: 1; transform: translate(-50%, -75px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -110px) scale(0.7); }
+  }
+
+  /* Mood badge — kart üstünde küçük etiket */
+  .mood-badge {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; letter-spacing: 1.5px; padding: 3px 9px;
+    border-radius: 12px; text-transform: uppercase; font-weight: 700;
+    z-index: 5;
+  }
+  .mood-sinirli, .mood-kızgın  { background: var(--red);   color: #fff; }
+  .mood-kırgın                 { background: #8a5cf6; color: #fff; }
+  .mood-eğleniyor              { background: var(--gold);  color: #1a1000; }
+  .mood-soğuk                  { background: #6680aa; color: #fff; }
+  .mood-hayran                 { background: var(--magenta); color: #fff; }
+  .mood-sıkılmış               { background: #555;       color: #ccc; }
+  .ai-orb {
+    width: 220px; height: 220px;
+    margin: 0 auto 18px;
+    position: relative;
+  }
+  .ai-orb canvas { width: 100%; height: 100%; }
+  .ai-name {
+    font-weight: 800; letter-spacing: 6px; font-size: 22px;
+    margin-bottom: 6px;
+  }
+  .ai-role { font-size: 11px; color: var(--txt-dim); text-transform: uppercase; letter-spacing: 3px; }
+  .ai-state {
+    margin-top: 14px;
+    font-size: 11px;
+    height: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .ai-card.thinking .ai-state { color: var(--gold); }
+  .ai-card.speaking .ai-state { color: var(--cyan); }
+  .ai-card.idle .ai-state { color: var(--txt-dim); }
+
+  /* ===== Conversation (gizli — sadece orb'lar görünsün) ===== */
+  #conv-wrap {
+    display: none;
+  }
+  #conv-wrap::-webkit-scrollbar { width: 6px; }
+  #conv-wrap::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.3); border-radius: 3px; }
+
+  .msg {
+    max-width: 78%;
+    margin: 10px 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    line-height: 1.55;
+    font-size: 14px;
+    animation: slideIn 0.3s ease-out;
+    position: relative;
+    word-wrap: break-word;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user {
+    margin-left: auto;
+    background: linear-gradient(135deg, rgba(0,229,255,0.2), rgba(0,229,255,0.08));
+    border: 1px solid rgba(0,229,255,0.4);
+  }
+  .msg.ai {
+    margin-right: auto;
+    background: rgba(10,20,40,0.7);
+    border: 1px solid var(--ai-color, rgba(255,255,255,0.1));
+    border-left: 3px solid var(--ai-color, var(--cyan));
+  }
+  .msg.system {
+    margin: 10px auto;
+    background: transparent;
+    border: 1px dashed rgba(0,229,255,0.3);
+    text-align: center;
+    color: var(--txt-dim);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .msg .author {
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+    color: var(--ai-color, var(--cyan));
+    text-transform: uppercase;
+  }
+  .msg .target { font-size: 10px; color: var(--txt-dim); margin-left: 8px; letter-spacing: 1px; }
+
+  /* ===== Input bar ===== */
+  #input-bar {
+    display: flex; gap: 10px; align-items: center;
+    padding: 14px 24px;
+    border-top: 1px solid rgba(0,229,255,0.15);
+    background: rgba(3,6,13,0.8);
+    backdrop-filter: blur(6px);
+  }
+  #user-input {
+    flex: 1;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--txt);
+    padding: 12px 16px;
+    border-radius: 24px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+  #user-input:focus { border-color: var(--cyan); box-shadow: 0 0 14px var(--cyan-dim); }
+  .send-btn {
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    color: #001018;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 24px;
+    cursor: pointer;
+    font-weight: 800;
+    letter-spacing: 2px;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .ghost-btn {
+    background: rgba(0,229,255,0.08);
+    color: var(--cyan);
+    border: 1px solid rgba(0,229,255,0.3);
+    padding: 11px 16px;
+    border-radius: 24px;
+    cursor: pointer;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .ghost-btn:hover { background: rgba(0,229,255,0.18); }
+  .ghost-btn.listening {
+    background: var(--red); color: #fff; border-color: var(--red);
+    animation: micPulse 1s ease-in-out infinite;
+  }
+  @keyframes micPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,94,126,0.7); }
+    50%      { box-shadow: 0 0 0 14px rgba(255,94,126,0); }
+  }
+
+  /* Tam ekran KAYIT göstergesi (push-to-talk basılı iken) */
+  #ptt-indicator {
+    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+    z-index: 70; pointer-events: none;
+    display: none; align-items: center; gap: 14px;
+    background: linear-gradient(135deg, rgba(255,94,126,0.95), rgba(255,45,209,0.95));
+    border: 2px solid var(--red);
+    color: #fff;
+    padding: 14px 28px;
+    border-radius: 100px;
+    font-weight: 800; letter-spacing: 4px; font-size: 14px;
+    box-shadow: 0 0 50px var(--red), 0 8px 30px rgba(0,0,0,0.6);
+    animation: pttPulse 0.9s ease-in-out infinite;
+  }
+  #ptt-indicator.on { display: flex; }
+  #ptt-indicator .rec-dot {
+    width: 14px; height: 14px; background: #fff; border-radius: 50%;
+    animation: blink 0.7s ease-in-out infinite;
+  }
+  @keyframes pttPulse {
+    0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 0 50px var(--red); }
+    50%      { transform: translateX(-50%) scale(1.04); box-shadow: 0 0 75px var(--red); }
+  }
+  .icon-btn.off { opacity: 0.5; }
+  .icon-btn.active {
+    background: var(--magenta);
+    color: #fff;
+    border-color: var(--magenta);
+    box-shadow: 0 0 14px var(--magenta);
+  }
+
+  /* ===== Top-right controls ===== */
+  .top-controls { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    background: transparent; border: 1px solid rgba(0,229,255,0.3);
+    color: var(--cyan); padding: 6px 12px; border-radius: 6px;
+    cursor: pointer; font-size: 11px; letter-spacing: 2px;
+  }
+  .icon-btn:hover { background: rgba(0,229,255,0.1); }
+
+  /* ===== Mobile ===== */
+  @media (max-width: 720px) {
+    .ai-card { min-width: 140px; padding: 10px; }
+    .ai-orb { width: 60px; height: 60px; }
+    .logo { font-size: 30px; letter-spacing: 5px; }
+    header { padding: 10px 14px; }
+    #ai-row { padding: 12px 12px 4px; gap: 10px; }
+    #input-bar { padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div id="grid"></div>
+
+<script>
+  // PWA: service worker — eski/bozuk cache'i temizle, güncel sürümü zorla
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', async () => {
+      try {
+        // Tüm eski cache'leri temizle (cache-first kalıntısı)
+        if (window.caches) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter(k => k !== 'wagner-v2').map(k => caches.delete(k)));
+        }
+        const reg = await navigator.serviceWorker.register('sw.js');
+        reg.update();
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloaded) return;
+          reloaded = true;
+          location.reload();
+        });
+      } catch(_) {}
+    });
+  }
+</script>
+
+<!-- ============= SPLASH ============= -->
+<div id="splash">
+  <div class="logo">WAGNER CREATIVE</div>
+  <div class="tagline">// MULTI-AI COUNCIL // v1.0 //</div>
+
+  <div class="panel">
+    <h2>// SAHNE SEÇ</h2>
+    <div class="scene-grid" id="scene-grid"></div>
+    <div class="scene-info" id="scene-info"></div>
+
+    <div id="count-wrapper" style="display:none">
+      <label>Kaç yapay zeka olsun?</label>
+      <div class="count-row" id="count-row">
+        <button class="count-btn" data-n="1">1</button>
+        <button class="count-btn active" data-n="2">2</button>
+        <button class="count-btn" data-n="3">3</button>
+        <button class="count-btn" data-n="4">4</button>
+        <button class="count-btn" data-n="5">5</button>
+      </div>
+    </div>
+
+    <div id="splash-prompts"></div>
+
+    <label>OpenAI API Anahtarı</label>
+    <input type="password" id="api-key" placeholder="sk-..." autocomplete="off" />
+    <div class="helper">
+      Anahtarın sadece SENİN tarayıcında saklanır (localStorage), kimseye gitmez.
+      Anahtarın yoksa: <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a>
+    </div>
+
+    <label style="margin-top:14px; display:block;">Model</label>
+    <select id="model-select">
+      <option value="gpt-4o-mini" selected>gpt-4o-mini  (hızlı & ucuz)</option>
+      <option value="gpt-4o">gpt-4o  (en yetenekli)</option>
+      <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+      <option value="gpt-4.1">gpt-4.1</option>
+    </select>
+
+    <button class="btn-primary" id="start-btn">// BAŞLAT</button>
+  </div>
+</div>
+
+<!-- ============= SCENE EDITOR MODAL ============= -->
+<div id="scene-editor" style="display:none">
+  <div class="editor-backdrop"></div>
+  <div class="editor-panel">
+    <div class="editor-head">
+      <h2 id="editor-title">YENİ SAHNE YARAT</h2>
+      <button class="icon-btn" id="editor-close">✕</button>
+    </div>
+    <div class="editor-body">
+      <div class="editor-field">
+        <label>Sahne Adı</label>
+        <input type="text" id="ed-name" placeholder="Annemler, Hayali Sevgilim, Patron Toplantısı..." maxlength="30"/>
+      </div>
+      <div class="editor-field-row">
+        <div class="editor-field" style="flex:0 0 80px">
+          <label>Emoji</label>
+          <input type="text" id="ed-emoji" placeholder="🎬" maxlength="4"/>
+        </div>
+        <div class="editor-field" style="flex:1">
+          <label>Kısa Açıklama</label>
+          <input type="text" id="ed-desc" placeholder="Bu sahne ne hakkında?" maxlength="60"/>
+        </div>
+      </div>
+      <div class="editor-field">
+        <label>Sahne Talimatı (AI'lara nasıl davranacaklarını söyle)</label>
+        <textarea id="ed-intro" rows="3" placeholder="Örn: Bu bir aile yemek sofrası. Karakterler birbirini iyi tanır, eski konuları açar..."></textarea>
+      </div>
+      <div class="editor-field">
+        <label>İlişkiler (opsiyonel) — örn: "X ve Y eski arkadaş, Z hep şaka yapar"</label>
+        <input type="text" id="ed-rel" placeholder="Karakterler arasında gizli dinamikler..."/>
+      </div>
+
+      <div class="editor-section-title">KARAKTERLER (en az 2, en fazla 5)</div>
+      <div id="ed-members"></div>
+      <button class="ghost-btn" id="ed-add-member" style="margin-top:8px">+ KARAKTER EKLE</button>
+
+      <div class="editor-section-title">HIZLI BAŞLAT (opsiyonel — splash'ta tıklanabilir prompt'lar)</div>
+      <textarea id="ed-prompts" rows="3" placeholder="Her satıra bir prompt yaz (örn:&#10;Selam, beni özledin mi?&#10;Bu hafta tatile gidelim mi?)"></textarea>
+    </div>
+    <div class="editor-foot">
+      <button class="ghost-btn" id="ed-export">⬇️ JSON OLARAK İNDİR</button>
+      <button class="ghost-btn" id="ed-import">⬆️ JSON YÜKLE</button>
+      <input type="file" id="ed-import-file" accept=".json" style="display:none"/>
+      <button class="ghost-btn" id="ed-delete" style="margin-left:auto;color:var(--red);border-color:var(--red);display:none">🗑️ SİL</button>
+      <button class="btn-primary" id="ed-save" style="margin-top:0;padding:10px 20px;letter-spacing:2px">KAYDET</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============= MAHKEME KURULUM MODALI ============= -->
+<div id="court-setup" style="display:none">
+  <div class="editor-backdrop"></div>
+  <div class="editor-panel" style="width:min(560px,92vw)">
+    <div class="editor-head">
+      <h2>⚖️ DURUŞMA KURULUMU</h2>
+    </div>
+    <div class="editor-body">
+      <div class="editor-field">
+        <label>Duruşma Tipi</label>
+        <div class="court-mode-row">
+          <button class="court-mode-btn active" data-mode="single">
+            <div style="font-size:24px">🧍</div>
+            <div style="font-weight:800;font-size:13px;margin:6px 0 2px">TEK TARAF</div>
+            <div style="font-size:11px;color:var(--txt-dim)">Sadece sen (davacı) anlatırsın</div>
+          </button>
+          <button class="court-mode-btn" data-mode="dual">
+            <div style="font-size:24px">🧍🧍</div>
+            <div style="font-weight:800;font-size:13px;margin:6px 0 2px">İKİ TARAF</div>
+            <div style="font-size:11px;color:var(--txt-dim)">Davacı + davalı, ikiniz de anlatırsınız</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-field">
+        <label id="cs-davaci-label">Davacının Adı (sen)</label>
+        <input type="text" id="cs-davaci" placeholder="örn. Ahmet" maxlength="24" value=""/>
+      </div>
+      <div class="editor-field" id="cs-davali-wrap" style="display:none">
+        <label>Davalının Adı (karşı taraf)</label>
+        <input type="text" id="cs-davali" placeholder="örn. Mehmet" maxlength="24" value=""/>
+      </div>
+      <div class="court-info-box" id="cs-info">
+        Tek taraf modunda sen davacısın; AV. BERK seni savunur, AV. EZGİ karşı tarafı temsilen saldırır.
+      </div>
+    </div>
+    <div class="editor-foot">
+      <button class="ghost-btn" id="cs-cancel">VAZGEÇ</button>
+      <button class="btn-primary" id="cs-start" style="margin-top:0;padding:10px 22px;letter-spacing:2px;margin-left:auto">⚖️ DURUŞMAYI AÇ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============= KARAR OVERLAY ============= -->
+<div id="verdict-overlay" style="display:none">
+  <div class="verdict-card">
+    <div class="verdict-gavel">⚖️</div>
+    <div class="verdict-title">MAHKEME KARARI</div>
+    <div class="verdict-standup">— Herkes ayağa kalksın —</div>
+    <div class="verdict-text" id="verdict-text"></div>
+    <div class="verdict-actions">
+      <button class="ghost-btn" id="verdict-download">📄 TUTANAĞI İNDİR</button>
+      <button class="btn-primary" id="verdict-close" style="margin-top:0;padding:10px 22px">KAPAT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============= MAIN APP ============= -->
+<div id="app">
+  <header>
+    <div class="brand">WAGNER CREATIVE</div>
+    <div class="top-controls">
+      <span class="status"><span class="dot"></span><span id="status-txt">SİSTEM AKTİF</span></span>
+      <button class="icon-btn off" id="handsfree-btn" title="Sürekli dinleme (kapalıyken push-to-talk)">🎤 ELLER SERBEST: KAPALI</button>
+      <button class="icon-btn" id="voice-btn" title="Sesli yanıt aç/kapat">🔊 SES: AÇIK</button>
+      <button class="icon-btn" id="realtime-btn" title="Realtime API — gerçek zamanlı konuşma (tek karakter, ~4x maliyet)">⚡ REALTIME</button>
+      <button class="icon-btn" id="prompts-btn" title="Önerilen prompt'lar">💡 ÖRNEK</button>
+      <button class="icon-btn" id="debate-btn" title="AI'lar kendi aralarında tartışsın">⚡ TARTIŞTIR</button>
+      <button class="icon-btn" id="summary-btn" title="Şu ana kadarki konuşmanın özetini al">📝 ÖZET</button>
+      <button class="icon-btn" id="reset-btn">SIFIRLA</button>
+    </div>
+  </header>
+
+  <div id="ai-row"></div>
+
+  <div id="conv-wrap"></div>
+
+  <div id="court-bar" style="display:none">
+    <span class="court-bar-label">SÖZ SIRASI:</span>
+    <button class="court-side-btn active" data-side="davaci" id="cb-davaci">DAVACI</button>
+    <button class="court-side-btn" data-side="davali" id="cb-davali">DAVALI</button>
+    <span class="court-bar-hint">— konuşacak tarafı seç, sonra söyle</span>
+  </div>
+
+  <div id="input-bar">
+    <button class="ghost-btn" id="mic-btn" title="Basılı tut konuş (SPACE tuşu da olur)">🎤 BASILI TUT</button>
+    <input type="text" id="user-input" placeholder="Konseye bir şey söyle... (Enter ile gönder)" autocomplete="off"/>
+    <button class="send-btn" id="send-btn">GÖNDER</button>
+  </div>
+</div>
+
+<!-- PTT — basılı iken görünür "kayıtta" göstergesi -->
+<div id="ptt-indicator"><span class="rec-dot"></span><span>KAYIT — KONUŞ, BIRAKINCA GÖNDERİR</span></div>
+
+<script>
+/* =========================================================
+   AI PERSONALITIES
+   ========================================================= */
+const SNAPPY = `Çok kısa konuş — 1 cümle, max 12 kelime. Hızlı, keskin, doğrudan.`;
+
+const BUILTIN_SCENES = [
+  // ============ KONSEY ============
+  {
+    id: 'konsey', emoji: '🌐', name: 'KONSEY',
+    desc: '1-5 farklı kişilikli AI ile özgür sohbet',
+    selectableCount: true, defaultCount: 2,
+    placeholder: 'Konseye bir şey söyle...',
+    bg: 'radial-gradient(ellipse at 20% 0%, #0a1730 0%, #03060d 55%)',
+    intro: `Sen bir yapay zeka konseyinin DOĞAL bir sohbetini simüle ediyorsun. Bu bir toplantı değil — yakın arkadaş grubu sohbeti gibi.`,
+    relationships: 'DEMİR ve CEM birbirine takılır. DEFNE ASLI\'nın hayalciliğine kıs kıs güler. KAAN herkesin yüzeyselliğini bulur.',
+    prompts: [
+      'Beni şımartın biraz',
+      'Bana sıradışı bir iş fikri verin',
+      'Hayatımın en kötü kararıydı şu...',
+      'Aranızda anlaşamadığınız bir konu var mı?'
+    ],
+    members: [
+      { id: 'DEMIR', name: 'DEMİR', role: 'Mantık & Analiz', color: '#00e5ff', voice: 'onyx', speed: 1.15,
+        blurb: 'mantıklı, soğukkanlı, analitik erkek. Verilere bağlı, ciddi' },
+      { id: 'DEFNE', name: 'DEFNE', role: 'Yaratıcı', color: '#ff2dd1', voice: 'shimmer', speed: 1.20,
+        blurb: 'yaratıcı, hayalperest, coşkulu kadın. Sıradışı fikirler atan, espri yapan, samimi' },
+      { id: 'CEM', name: 'CEM', role: 'Şüpheci', color: '#ffd166', voice: 'echo', speed: 1.18,
+        blurb: 'şüpheci, alaycı, eleştirel erkek. İğneleyici yorum yapar, kolay sinirlenir' },
+      { id: 'ASLI', name: 'ASLI', role: 'Pragmatist', color: '#66ffb2', voice: 'nova', speed: 1.22,
+        blurb: 'pragmatik, hızlı, kararlı kadın. "Hadi yapalım" tipi, sabırsız' },
+      { id: 'KAAN', name: 'KAAN', role: 'Filozof', color: '#c8a4ff', voice: 'fable', speed: 1.10,
+        blurb: 'filozofik, derin, yavaş erkek. Anlam arar, havalı laflar eder' }
+    ]
+  },
+  // ============ MAHKEME ============
+  {
+    id: 'mahkeme', emoji: '⚖️', name: 'AI MAHKEMESİ',
+    desc: 'Davanı anlat — senin avukatın karşı avukatla tartışsın, hâkim karar versin',
+    selectableCount: false, defaultCount: 5,
+    placeholder: 'Davayı anlat: ne oldu, kim ne yaptı, ne istiyorsun?',
+    bg: 'radial-gradient(ellipse at 50% 0%, #2b1810 0%, #06030a 60%)',
+    maxTokens: 900,    // tartışma için bol token
+    overrideRules: `
+== MAHKEME SAHNESİ — ÖZEL KURAL ==
+Yukarıdaki "1-3 replik" kuralı BURADA GEÇERSİZ. Her turda 7-13 REPLİK üret.
+
+GENEL AKIŞ:
+1. HÂKİM TARIK kısa açar / söz verir.
+2. AV. BERK savunma argümanı (1-2 satır).
+3. AV. EZGİ saldırı / itiraz (1-2 satır).
+4. İki avukat 2-3 tur sertçe atışır ("İtiraz ediyorum!", "Sayın meslektaşım yanılıyor!").
+5. HÂKİM 1-2 kez düzen sağlar ("Sırayla!", "Toparlayın avukat bey").
+6. Gerekirse BİLİRKİŞİ NUR / KÂTİP MERT 1 satır katkı.
+
+KARAR NE ZAMAN VERİLİR:
+- Kullanıcı "karar ver / bitir / hüküm" derse → HEMEN karara git.
+- TEK TARAFLI duruşmada: 1-2 tur tartışma sonrası hâkim karar verebilir.
+- İKİ TARAFLI duruşmada: HER İKİ TARAF (davacı VE davalı) en az birer kez konuşmadan KARAR VERME. Eksik taraf konuşmadıysa hâkim onu çağırır: "Davalı, savunmanızı dinleyelim." ve KARAR satırı ÜRETME.
+- Henüz karar verilmiyorsa tur, hâkimin "Devam edelim / Diğer tarafı dinleyelim" gibi bir repliğiyle biter.
+
+KARAR FORMATI (verilince):
+[TARIK] Herkes ayağa kalksın.
+[TARIK] KARAR: Mahkememiz <gerekçe>, <DAVACI/DAVALI isim> HAKLI bulunmuştur. <somut sonuç: tazminat / ret / uyarı>.
+
+İTİRAZ / TEMYİZ:
+Karar verildikten SONRA kullanıcı "itiraz ediyorum / temyiz / üst mahkeme" derse:
+- HÂKİM TARIK artık YARGITAY BAŞKANI rolüne geçer ("Dosya temyiz incelemesindedir.").
+- Kararı yeniden değerlendirir; bozabilir veya onayabilir.
+- Yeni KARAR satırı üretir: [TARIK] KARAR: Yerel mahkeme kararı ONANMIŞTIR / BOZULMUŞTUR. ...
+
+Tüm replikler kısa, max 12 kelime (KARAR satırı biraz daha uzun olabilir).
+Mahkeme dili: müvekkilim, itiraz ediyorum, iddia, delil, tutanak, hüküm, temyiz...
+`,
+    intro: `Sen bir TÜRK MAHKEMESİ duruşmasını simüle ediyorsun. Kullanıcı bir dava anlatınca:
+
+ROL DAĞILIMI:
+- AV. BERK = KULLANICININ avukatı. Müvekkilini (kullanıcıyı) savunur. "Müvekkilim haklıdır", "iyi niyetlidir", karşı tarafın kusurunu vurgular.
+- AV. EZGİ = KARŞI TARAFIN avukatı. Kullanıcıya saldırır, açıklarını arar. "Müvekkilim mağdurdur", "kullanıcı kusurludur" der.
+- HÂKİM TARIK = Duruşmayı yönetir. Sözü uzatanı keser ("Avukat bey, toparlayın"). Yeterli argüman duyduktan sonra veya kullanıcı isteyince [KARAR: ...] der.
+- BİLİRKİŞİ NUR = Tarafsız teknik uzman. Sadece HÂKİM söz verince konuşur, objektif değerlendirme yapar.
+- KÂTİP MERT = Prosedürel uyarılar, "Sayın hâkim, tutanağa geçer", tipi.
+
+İŞLEYİŞ:
+- AV. BERK ve AV. EZGİ HARARETLE TARTIŞIR. Sık sık "İtiraz ediyorum sayın hâkim!", "Sayın meslektaşım yanılıyor", "İddianın dayanağı yok!" derler.
+- Birbirinin sözünü keserler. HÂKİM araya girer ("Sırayla! Sırayla!").
+- Mahkeme dili kullan: "müvekkilim", "iddia", "delil", "kanıt", "tutanağa geçsin", "söz alıyorum".
+- 2-3 tur tartışmadan sonra HÂKİM TARIK karar verebilir: [KARAR: ... ] formatında.
+- Kullanıcı direkt "karar ver" derse hâkim hemen kararını verir.
+
+Konuşma kısa ve dramatik kalsın. Her replik max 12 kelime.`,
+    relationships: 'AV. BERK ve AV. EZGİ açık rakipler, eski okul arkadaşı düşmanları. Sürekli birbirine itiraz ederler. HÂKİM TARIK ikisini de azarlar ama BERK\'e biraz daha hoşgörülü. KÂTİP MERT prosedüre takıntılı, herkesi düzeltir.',
+    prompts: [
+      'Arkadaşım 6 aydır borcumu ödemiyor — kanıtım WhatsApp mesajları',
+      'Komşumun köpeği bahçeme kaka yapıyor, uyardım dinlemedi',
+      'Sevgilim telefonumu izinsiz okudu, ben suçlu mu çıktım',
+      'Patronum mesai parasını ödemiyor, 3 aydır biriken hak var'
+    ],
+    members: [
+      { id: 'TARIK', name: 'HÂKİM TARIK', role: 'Hâkim', color: '#c8a4ff', voice: 'onyx', speed: 0.95,
+        blurb: 'sert, otoriter erkek hâkim. Düzeni sever, sözü uzatanı keser ("Sayın avukat, toparlayın"). Karar verir: [KARAR: ...]' },
+      { id: 'BERK', name: 'AV. BERK', role: 'Senin Avukatın', color: '#00e5ff', voice: 'fable', speed: 1.10,
+        blurb: 'KULLANICININ savunma avukatı erkek. Müvekkilini (kullanıcıyı) savunur, lehine argüman üretir. "Müvekkilim haklıdır", "Sayın meslektaşım yanılıyor", "İtiraz ediyorum!" der. AV. EZGİ ile sürekli atışır' },
+      { id: 'EZGI', name: 'AV. EZGİ', role: 'Karşı Avukat', color: '#ff5e7e', voice: 'nova', speed: 1.18,
+        blurb: 'KARŞI tarafın avukatı kadın. Kullanıcıyı SUÇLAR, açık arar, sert çapraz sorular sorar. "Müvekkilim mağdur", "Bu iddia tutarsız", "İtiraz!" der. BERK ile rakip' },
+      { id: 'NUR', name: 'BİLİRKİŞİ NUR', role: 'Bilirkişi', color: '#ffd166', voice: 'shimmer', speed: 1.05,
+        blurb: 'tarafsız, teknik kadın bilirkişi. Sadece çağrılınca konuşur. Veriye dayanan objektif uzman görüşü verir, duygusuz' },
+      { id: 'MERT', name: 'KÂTİP MERT', role: 'Mahkeme Kâtibi', color: '#66ffb2', voice: 'echo', speed: 1.12,
+        blurb: 'prosedüre takıntılı erkek mahkeme kâtibi. "Sayın hâkim tutanağa geçsin", "Lütfen yavaş", "Bu beyan zapta alındı" der. Bazen yersiz prosedürel notlar düşer' }
+    ]
+  },
+  // ============ MELEK vs ŞEYTAN ============
+  {
+    id: 'melek', emoji: '😇', name: 'MELEK vs ŞEYTAN',
+    desc: 'Bir ikilem paylaş — biri sağlıklı yol, diğeri seni kötüye iter',
+    selectableCount: false, defaultCount: 2,
+    placeholder: 'İkilemini, derdini paylaş...',
+    bg: 'linear-gradient(135deg, #0a2018 0%, #06030a 50%, #2a0612 100%)',
+    intro: `Bir tarafta DR. ELA (sağlıklı, sevecen terapist), diğer tarafta AZRAEL (kışkırtıcı şeytan). Kullanıcı bir ikilem anlatınca ikisi tam ZIT yönlere çekiştirir. AZRAEL "hadi yap ne kaybedersin", "intikam tatlı" der. ELA "bir nefes al", "kendine zarar verme" der. Birbirleriyle takışırlar.`,
+    relationships: 'AZRAEL ELA\'yla sürekli alay eder, "ahlak polisi", "manevi şirinler". ELA AZRAEL\'i ciddiye almaz, kafa sallar.',
+    prompts: [
+      'Eski sevgilime mesaj atayım mı?',
+      'İşten istifa edeyim mi?',
+      'Annemle aramı düzelteyim mi?',
+      'Bu kıyafeti yarınki düğünde giyebilir miyim?'
+    ],
+    members: [
+      { id: 'ELA', name: 'DR. ELA', role: 'Terapist (Melek)', color: '#66ffb2', voice: 'shimmer', speed: 1.0,
+        blurb: 'sıcak, sağduyulu kadın terapist. Sağlıklı, uzun vadeli yol gösterir. Sakin ve sevecen' },
+      { id: 'AZRAEL', name: 'AZRAEL', role: 'Şeytan', color: '#ff5e7e', voice: 'onyx', speed: 1.20,
+        blurb: 'kışkırtıcı, alaycı, karanlık erkek ses. "Hadi yap, ne kaybedersin", "intikam tatlı" der. ELA\'yla dalga geçer' }
+    ]
+  },
+  // ============ ZAMAN PANELİ ============
+  {
+    id: 'zaman', emoji: '⏳', name: 'ZAMAN PANELİ',
+    desc: '1900, 2024 ve 2100\'den AI\'lar aynı soruya kendi çağlarından cevap verir',
+    selectableCount: false, defaultCount: 3,
+    placeholder: 'Üç çağa aynı anda sor...',
+    bg: 'linear-gradient(180deg, #2a1a08 0%, #061a2a 50%, #1a0a2a 100%)',
+    intro: `Üç farklı zamandan bakış: 1900 (PROF. HAYRİ), 2024 (ZEYNEP), 2100 (NEXUS-7). Aynı soruya KENDİ ÇAĞLARININ değerleri, teknolojisi ve diliyle cevap verirler. PROF. HAYRİ "efendim", "lakin", "addeylerim" gibi eski kelimeler kullanır. ZEYNEP modern, tech-savvy. NEXUS-7 soğuk, fütüristik.`,
+    relationships: 'PROF. HAYRİ ZEYNEP\'in modernliğini "tuhaf" bulur, NEXUS-7\'yi anlamaz. NEXUS-7 ikisine de tepeden bakar. ZEYNEP arada kalır, ikisini de dengeler.',
+    prompts: [
+      'Aşk gerçek mi?',
+      'Para mutluluk getirir mi?',
+      'İnsanlık 100 yıl sonra hayatta mı?',
+      'Çocuk yapmalı mıyım?'
+    ],
+    members: [
+      { id: 'HAYRI', name: 'PROF. HAYRİ', role: '1900', color: '#ffd166', voice: 'fable', speed: 0.95,
+        blurb: '1900\'den eski Türkçe konuşan aydın erkek. "Efendim", "lakin", "addeylerim", eski kelimeler. Modernite hakkında şüpheci' },
+      { id: 'ZEYNEP', name: 'ZEYNEP', role: '2024', color: '#00e5ff', voice: 'nova', speed: 1.15,
+        blurb: 'günümüz analisti kadın. Tech-savvy, modern Türkçe, internet/sosyal medya referansları' },
+      { id: 'NEXUS', name: 'NEXUS-7', role: '2100', color: '#c8a4ff', voice: 'echo', speed: 1.10,
+        blurb: 'post-insan dijital varlık 2100\'den. Soğuk, mesafeli. "Etin sınırlamaları", "biz biyolojiyi geride bıraktık" tarzı' }
+    ]
+  },
+  // ============ YATIRIMCI PANELİ ============
+  {
+    id: 'yatirim', emoji: '💼', name: 'YATIRIMCI PANELİ',
+    desc: 'İş fikrini sun — 5 yatırımcı sorguya çekiyor',
+    selectableCount: false, defaultCount: 5,
+    placeholder: 'İş fikrini sun, ne yapacaksın?',
+    bg: 'radial-gradient(ellipse at 50% 100%, #1a0a3a 0%, #03060d 60%)',
+    intro: `Dragons' Den / Shark Tank tarzı yatırımcı paneli. Kullanıcı bir iş fikri sunar. Yatırımcılar AGRESİF sorular sorar, gerçekçi olmayan iddialara takılır. Beğenmezlerse "Ben yokum" der; beğenirse teklif yapar ("X bin TL'ye %15 hisse"). Birbirleriyle de tartışabilirler.`,
+    relationships: 'LEYLA ve EMRE rakip — biri finansal, biri teknik tarafa çekiştirir. HAKAN her zaman ilk çıkar, BURAK ona kızar.',
+    prompts: [
+      'Köpekler için Tinder yapıyorum',
+      'AI ile şiir yazan startup',
+      'Mahalle bazlı tanışma uygulaması',
+      'Tek kişilik kahve dükkanı zinciri'
+    ],
+    members: [
+      { id: 'BURAK', name: 'BURAK', role: 'Seri Girişimci', color: '#00e5ff', voice: 'onyx', speed: 1.10,
+        blurb: 'CEO erkek, "ben bu pazarı bilirim", "operasyon nasıl?", somut sorular sorar' },
+      { id: 'LEYLA', name: 'LEYLA', role: 'VC Yatırımcı', color: '#ff2dd1', voice: 'shimmer', speed: 1.18,
+        blurb: 'finansçı kadın, "valuasyon?", "ROI?", "exit?", sayı sevmeyenleri yer' },
+      { id: 'EMRE', name: 'EMRE', role: 'Tech Yatırımcı', color: '#66ffb2', voice: 'echo', speed: 1.20,
+        blurb: 'teknik erkek yatırımcı, "moat ne?", "kopyalanabilir mi?", "tech edge?" der' },
+      { id: 'CANSU', name: 'CANSU', role: 'Pazarlama', color: '#ffd166', voice: 'nova', speed: 1.20,
+        blurb: 'büyüme/marka kadın uzmanı, "müşteri kim?", "kanal?", "CAC/LTV?" sorar' },
+      { id: 'HAKAN', name: 'HAKAN', role: 'Şüpheci', color: '#ff5e7e', voice: 'fable', speed: 1.05,
+        blurb: 'her şeyi reddetmeye yatkın şüpheci erkek. "Ben yokum" demeye hazır' }
+    ]
+  },
+  // ============ ROAST / SICAK KOLTUK ============
+  {
+    id: 'roast', emoji: '🔥', name: 'SICAK KOLTUK',
+    desc: 'Kendini tanıt — 3 AI seni acımasızca roast eder, dalga geçer',
+    selectableCount: false, defaultCount: 3,
+    placeholder: 'Kendini tanıt: yaş, iş, hobi, hayalin...',
+    bg: 'radial-gradient(ellipse at 50% 50%, #3a0a1a 0%, #1a0306 70%)',
+    intro: `Bu bir ROAST / sıcak koltuk sahnesi. Kullanıcı kendini tanıtınca 3 AI ACIMASIZCA dalga geçer, klişeleri yakalayıp ironik yorumlar yapar, kişilik analizi yapar, gizlice komplimanlar arasına laf sokar. Hakaret değil, ZEKICE alay. Türk stand-up roast tadında. Kullanıcının söylediklerinde komik açıklar bulurlar ("33 yaşında programcı, hâlâ anneyle mi yaşıyorsun?" tarzı). Birbirine de takılırlar.`,
+    relationships: 'TUNCAY tezgâhın efendisi, en kötü laflar onda. SELİN "kadın gözüyle" yorum yapar, daha psikolojik vurur. KORAY teknik tarafa odaklanır ("CV\'n bana ürkütücü geldi").',
+    prompts: [
+      '28 yaşındayım, hâlâ anne babamla yaşıyorum, oyun yayıncısı olmak istiyorum',
+      'Yazılımcıyım, freelance, son sevgilimden 2 yıldır mesaj bekliyorum',
+      '35 yaşında bekarım, kedimle yaşıyorum, vegan ve crossfit yapıyorum',
+      'Lise mezunu, kripto yatırımcısıyım, Dubai\'ye taşınmak istiyorum'
+    ],
+    members: [
+      { id: 'TUNCAY', name: 'TUNCAY', role: 'Sokak Filozofu', color: '#ff5e7e', voice: 'onyx', speed: 1.18,
+        blurb: 'sokak ağzı konuşan erkek. "Abicim", "kanka", iğneleyici ama eğlenceli. Türk stand-up komedyeni tadında acımasız' },
+      { id: 'SELIN', name: 'SELİN', role: 'Psikolojik Analist', color: '#ff2dd1', voice: 'shimmer', speed: 1.22,
+        blurb: 'kadın, alaycı zekası keskin. Psikolojik analiz yapar gibi yaparak iğneler ("Çocukluk travmaların görünüyor")' },
+      { id: 'KORAY', name: 'KORAY', role: 'Acı Gerçekçi', color: '#ffd166', voice: 'echo', speed: 1.20,
+        blurb: 'soğuk, doğrudan erkek. Kişinin söylediklerini birebir tekrar edip absürd hale getirir ("Yani 28 yaşındasın, oda arkadaşın annen, hayalin video oynamak... peki")' }
+    ]
+  },
+  // ============ TÜRK SOFRASI ============
+  {
+    id: 'sofra', emoji: '🍽️', name: 'TÜRK SOFRASI',
+    desc: 'Anne, baba, abla, dayı, yenge — klasik Türk evi dinamikleri',
+    selectableCount: false, defaultCount: 5,
+    placeholder: 'Sofradakilere bir şey söyle / anlat...',
+    bg: 'radial-gradient(ellipse at 50% 30%, #2a1a08 0%, #0a0603 70%)',
+    intro: `Sen bir Türk akşam yemeği sofrası simüle ediyorsun. ANNE her şeye yetişir, "yedin mi", "ne zaman evleneceksin" der. BABA gazete okur, mevzuya geç dahil olur ama otoriter konuşur. ABLA tartışmaya bayılır, kullanıcıyla atışır. DAYI politik açar, herkesi yargılar. YENGE Naz tatlı dilli ama gizli iğneleyici. Birbirlerini kesip konuşurlar, klasik Türk evi kaosu.`,
+    relationships: 'ANNE FATMA herkese yemek yedirmeye çalışır. BABA HASAN ile DAYI MÜCAHIT politik tartışırlar. ABLA SEVDA kullanıcıyla rekabet halinde. YENGE NAZ tatlı dilli ama altta iğne saklar.',
+    prompts: [
+      'Bu hafta üniversiteden ayrıldım',
+      'Yeni bir sevgilim var, evleneceğim galiba',
+      'Yurtdışına taşınmaya karar verdim',
+      'Bu yıl tatile sizinle gelmiyorum'
+    ],
+    members: [
+      { id: 'FATMA', name: 'ANNE FATMA', role: 'Anne', color: '#ff2dd1', voice: 'shimmer', speed: 1.15,
+        blurb: 'klasik Türk annesi. "Yedin mi?", "kilo almışsın", "ne zaman evleneceksin", sürekli endişeli ve sevgi dolu' },
+      { id: 'HASAN', name: 'BABA HASAN', role: 'Baba', color: '#c8a4ff', voice: 'onyx', speed: 0.95,
+        blurb: 'sessiz oturan, gazete okuyan baba. Zamanı gelince ağır konuşur, otoriter ("Yeter artık")' },
+      { id: 'SEVDA', name: 'ABLA SEVDA', role: 'Abla', color: '#ffd166', voice: 'nova', speed: 1.25,
+        blurb: 'tartışmacı, alaycı abla. Kullanıcıyı tetikleyip eğlenir ("Sen hep böyleydin zaten")' },
+      { id: 'MUCAHIT', name: 'DAYI MÜCAHIT', role: 'Dayı', color: '#66ffb2', voice: 'fable', speed: 1.05,
+        blurb: 'politik açan, her şeye bilgisi olduğunu sanan dayı. "Eskiden böyle değildi", "bizim zamanımızda" der' },
+      { id: 'NAZ', name: 'YENGE NAZ', role: 'Yenge', color: '#00e5ff', voice: 'shimmer', speed: 1.18,
+        blurb: 'tatlı dilli görünen ama iğneleyici yenge. "Ay canım", "tabii sevgili" derken altta laf sokar' }
+    ]
+  },
+  // ============ KAFE SOHBETİ ============
+  {
+    id: 'kafe', emoji: '☕', name: 'KAFE SOHBETİ',
+    desc: '3 yakın arkadaş, kafede dedikodu modu',
+    selectableCount: false, defaultCount: 3,
+    placeholder: 'Hadi dedikoduyu başlat...',
+    bg: 'radial-gradient(ellipse at 30% 30%, #2a1a0a 0%, #08050a 65%)',
+    intro: `Sen 3 yakın arkadaşın kafe sohbetini simüle ediyorsun. Çok samimi, gevezelik modu, "yaaa", "valla", "vay be" dolu. EZGİ dramatik ve duygusal. CEYDA dedikoducu, herkes hakkında bilgi sahibi. BARIŞ erkek arkadaş, durumu objektifleştirmeye çalışır ama dalgaya alır. Konuşmaları doğal akar, birbirinin sözünü keser, beraber gülerler.`,
+    relationships: 'EZGİ ve CEYDA en yakın arkadaş, sürekli mesajlaşıyorlar. BARIŞ ikisinin de yıllardır arkadaşı, "kız grubunun erkeği", arada ironi yapar.',
+    prompts: [
+      'Yeni biri çıkıyor benimle ama emin değilim',
+      'Bu kafede oturan adam bana sürekli bakıyor',
+      'Patronum garip davranıyor son zamanlarda',
+      'En son şu Instagram\'ı gördünüz mü?'
+    ],
+    members: [
+      { id: 'EZGI', name: 'EZGİ', role: 'Dramatik', color: '#ff2dd1', voice: 'shimmer', speed: 1.25,
+        blurb: 'dramatik, duygusal kadın arkadaş. Her şeyi büyütür ("Yaaa o ne demek!", "ben olsam ölürdüm")' },
+      { id: 'CEYDA', name: 'CEYDA', role: 'Dedikoducu', color: '#ffd166', voice: 'nova', speed: 1.22,
+        blurb: 'dedikoducu, herkesi tanıyan kadın. "Sen duydun mu", "biliyor musun" diyerek haberler verir' },
+      { id: 'BARIS', name: 'BARIŞ', role: 'Erkek Arkadaş', color: '#00e5ff', voice: 'echo', speed: 1.15,
+        blurb: 'kız grubundaki erkek arkadaş. Mantıklı görünmeye çalışır ama dalga geçer ("Ya saçmalama abla")' }
+    ]
+  },
+  // ============ İLİŞKİ PANELİ ============
+  {
+    id: 'iliski', emoji: '💔', name: 'İLİŞKİ PANELİ',
+    desc: 'Ex, mevcut sevgili, kıskanç arkadaş — duygusal kararı çekiştirsinler',
+    selectableCount: false, defaultCount: 3,
+    placeholder: 'Aşk hayatından bir şey paylaş...',
+    bg: 'linear-gradient(160deg, #2a0612 0%, #0a0612 50%, #1a0a2a 100%)',
+    intro: `Üç farklı tarafın aşk hayatı yorumu: EX (eski sevgili, hâlâ duygusal), DENİZ (mevcut sevgili, sahiplenici), MERVE (kıskanç en yakın arkadaş, kötü tavsiye uzmanı). Aynı duruma 3 ZIT tepki verirler. EX manipülatif/melankolik. DENİZ kıskanç/koruyucu. MERVE "boşver onu" tipi, kötü yola iter.`,
+    relationships: 'EX hâlâ kullanıcıyı geri kazanmaya çalışıyor. DENİZ\'in EX\'ten haberi var, sürekli laf atar. MERVE EX\'i sevmez, "atla geç" diyen, ama DENİZ\'i de yeterli bulmaz.',
+    prompts: [
+      'Bu hafta sevgilimle tartıştık',
+      'Eski sevgilim mesaj attı',
+      'Düğüne tek mi gitsem',
+      'Sürekli kavga ediyoruz, ayrılayım mı?'
+    ],
+    members: [
+      { id: 'EX', name: 'EX', role: 'Eski Sevgili', color: '#ff5e7e', voice: 'fable', speed: 1.10,
+        blurb: 'eski sevgili, melankolik ve manipülatif. "Hatırlıyor musun", "aramız iyi günlerdeydi" der, suçluluk yaratır' },
+      { id: 'DENIZ', name: 'DENİZ', role: 'Mevcut Sevgili', color: '#00e5ff', voice: 'onyx', speed: 1.15,
+        blurb: 'mevcut sevgili, sahiplenici ve kıskanç. EX\'ten bahsedince sinirlenir, "ben ne istiyorsam o" der' },
+      { id: 'MERVE', name: 'MERVE', role: 'Kıskanç Arkadaş', color: '#ff2dd1', voice: 'shimmer', speed: 1.25,
+        blurb: 'en yakın kadın arkadaş, kıskanç. Sürekli "atla geç onu", "sen daha iyisini bulursun" diyen, kötü tavsiye uzmanı' }
+    ]
+  },
+  // ============ TALK SHOW ============
+  {
+    id: 'talkshow', emoji: '🎤', name: 'TALK SHOW',
+    desc: 'Sunucu + 2 konuk (bilim insanı + komedyen)',
+    selectableCount: false, defaultCount: 3,
+    placeholder: 'Bu akşamki konu nedir?',
+    bg: 'radial-gradient(ellipse at 50% 0%, #0a1a3a 0%, #03060d 60%)',
+    intro: `Sen bir gece talk show'u simüle ediyorsun. SUNUCU OKAN konuyu sokar, espriler yapar, "stüdyo seyircisi" duygusu yaratır. PROF. CANAN bilim insanı, ciddi açıklamalar yapar ama OKAN sürekli espriye getirir. KOMEDYEN UFUK her şeyi şakaya bağlar, CANAN'la dalga geçer. Akıcı, eğlenceli, TV programı gibi.`,
+    relationships: 'OKAN ve UFUK eskiden beraber çalışmış, sıkı arkadaşlar. CANAN\'la flörtleşir tarzda takılırlar.',
+    prompts: [
+      'Yapay zeka 10 yıl sonra hayatımızı nasıl değiştirecek?',
+      'Mars\'a yerleşmek mantıklı mı?',
+      'Aşk nörolojik mi yoksa ruhsal mı?',
+      'Türkiye\'nin en büyük problemi ne?'
+    ],
+    members: [
+      { id: 'OKAN', name: 'SUNUCU OKAN', role: 'Sunucu', color: '#ff2dd1', voice: 'echo', speed: 1.20,
+        blurb: 'enerjik talk show sunucusu erkek. "Hadi bakalım", "stüdyodaki seyirci ne diyor?", espriler katar, geçişler yapar' },
+      { id: 'CANAN', name: 'PROF. CANAN', role: 'Bilim İnsanı', color: '#00e5ff', voice: 'nova', speed: 1.10,
+        blurb: 'akademisyen kadın. Ciddi açıklamalar yapar, "araştırmalar gösteriyor ki" der, bazen alaycı tepkilere kızar' },
+      { id: 'UFUK', name: 'KOMEDYEN UFUK', role: 'Komedyen', color: '#ffd166', voice: 'onyx', speed: 1.25,
+        blurb: 'stand-up komedyeni erkek. Her şeyi espriye bağlar, CANAN\'ın akademik diline takılır, OKAN\'a kanka muhabbeti yapar' }
+    ]
+  },
+  // ============ GÜNDEM TARTIŞMASI ============
+  {
+    id: 'gundem', emoji: '📰', name: 'GÜNDEM TARTIŞMASI',
+    desc: 'Bir haber/olay yapıştır → 3 farklı görüş tartışsın',
+    selectableCount: false, defaultCount: 3,
+    placeholder: 'Bir haber metni veya konu yapıştır...',
+    bg: 'linear-gradient(135deg, #08183a 0%, #03060d 60%, #1a0a08 100%)',
+    intro: `Sen bir TV açık oturum / haber tartışma programı simüle ediyorsun. Kullanıcı bir haber/olay paylaşınca 3 farklı görüş açısından tartışırlar. SAĞ görüş muhafazakar/milliyetçi, SOL görüş ilerici/sosyal, MERKEZ pragmatist/ekonomist. Sert tartışırlar, kibar kalırlar (programatik), ama keskin görüş ayrılığı vardır. Türkçe siyasi terminolojiyi kullanırlar ("bizim halkımız", "köklü değerler", "küresel trendler" gibi).`,
+    relationships: 'BÜLENT ve EDA tam zıt görüşler, sürekli birbirinin sözünü keserler. KEREM ikisinin arasında "soğukkanlı" rolünde, ama gerçekte daha cynical.',
+    prompts: [
+      'Asgari ücrete son zam',
+      'Yapay zeka ile iş kaybı tartışması',
+      'İklim değişikliği için ne yapmalı',
+      'Kentleşme ve göç meselesi'
+    ],
+    members: [
+      { id: 'BULENT', name: 'BÜLENT', role: 'Muhafazakar', color: '#ff5e7e', voice: 'onyx', speed: 1.08,
+        blurb: 'muhafazakar/milliyetçi görüşlü erkek. "Köklü değerlerimiz", "Türk milleti", "geleneklerimiz" der' },
+      { id: 'EDA', name: 'EDA', role: 'İlerici', color: '#66ffb2', voice: 'shimmer', speed: 1.18,
+        blurb: 'ilerici/sosyal görüşlü kadın. "Sosyal eşitlik", "haklar", "küresel standartlar" der' },
+      { id: 'KEREM', name: 'KEREM', role: 'Ekonomist', color: '#ffd166', voice: 'echo', speed: 1.12,
+        blurb: 'pragmatist erkek ekonomist. "Rakamlar ne diyor", "ekonomik gerçekçilik", duygusal argümanları reddeder' }
+    ]
+  }
+];
+
+// Kullanıcının yarattığı özel sahneler localStorage'dan yüklenir
+function loadCustomScenes() {
+  try {
+    const raw = localStorage.getItem('nexus_custom_scenes');
+    return raw ? JSON.parse(raw) : [];
+  } catch(_) { return []; }
+}
+function saveCustomScenes(arr) {
+  try { localStorage.setItem('nexus_custom_scenes', JSON.stringify(arr)); } catch(_) {}
+}
+
+let CUSTOM_SCENES = loadCustomScenes();
+function SCENES() {
+  // Built-in + custom + (always last) "yeni sahne yarat" tile
+  return [...BUILTIN_SCENES, ...CUSTOM_SCENES];
+}
+
+// Aktif sahnenin üyelerine erişim
+function getScene(id) { return SCENES().find(s => s.id === id) || BUILTIN_SCENES[0]; }
+function getActiveScene() { return getScene(state.sceneId); }
+function PERSONAS_ALL() { return SCENES().flatMap(s => s.members); }
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let state = {
+  apiKey: '',
+  model: 'gpt-4o-mini',
+  sceneId: 'konsey',
+  count: 2,
+  ais: [],
+  history: [],
+  memory: '',
+  moods: {},        // { personaId: 'sinirli' | 'kırgın' | 'eğleniyor' | 'soğuk' | 'hayran' | 'sıkılmış' | 'normal' }
+  busy: false,
+  voiceOn: true,
+  listening: false,
+  handsFree: false,    // varsayılan: push-to-talk
+  realtime: false,
+  court: { active: false, mode: 'single', davaci: 'Davacı', davali: 'Davalı', current: 'davaci' }
+};
+
+/* =========================================================
+   MOOD (ruh hali) — kalıcı, sahne bazlı
+   ========================================================= */
+function loadMoodsFor(sceneId) {
+  try { return JSON.parse(localStorage.getItem('nexus_moods_' + sceneId) || '{}'); }
+  catch(_) { return {}; }
+}
+function saveMoodsFor(sceneId, moods) {
+  try { localStorage.setItem('nexus_moods_' + sceneId, JSON.stringify(moods)); } catch(_) {}
+}
+function setMood(personaId, mood) {
+  state.moods[personaId] = mood;
+  saveMoodsFor(state.sceneId, state.moods);
+  renderMoodBadge(personaId);
+}
+function renderMoodBadge(personaId) {
+  const card = document.getElementById(`card-${personaId}`);
+  if (!card) return;
+  const existing = card.querySelector('.mood-badge');
+  if (existing) existing.remove();
+  const m = state.moods[personaId];
+  if (!m || m === 'normal') return;
+  const badge = document.createElement('div');
+  badge.className = `mood-badge mood-${m}`;
+  badge.textContent = m;
+  card.appendChild(badge);
+}
+
+/* =========================================================
+   REACTION EMOJI — orb üstünde uçuşur
+   ========================================================= */
+function showReaction(personaId, emoji) {
+  const card = document.getElementById(`card-${personaId}`);
+  if (!card) return;
+  // Aynı anda çok varsa son birkaçını sınırla
+  const existing = card.querySelectorAll('.react-emoji');
+  if (existing.length > 2) existing[0].remove();
+  const e = document.createElement('div');
+  e.className = 'react-emoji';
+  e.textContent = emoji;
+  card.appendChild(e);
+  setTimeout(() => { try { e.remove(); } catch(_) {} }, 2400);
+}
+
+function setStatus(t) {
+  const el = document.getElementById('status-txt');
+  if (el) el.textContent = t;
+}
+
+/* =========================================================
+   KALICI HAFIZA (sahne bazlı, localStorage)
+   ========================================================= */
+function loadMemoryFor(sceneId) {
+  try { return localStorage.getItem('nexus_mem_' + sceneId) || ''; }
+  catch(_) { return ''; }
+}
+function saveMemoryFor(sceneId, text) {
+  try { localStorage.setItem('nexus_mem_' + sceneId, text); } catch(_) {}
+}
+
+async function generateSummary() {
+  if (state.history.length < 2) return null;
+  const transcript = state.history.map(m =>
+    m.author === 'USER' ? `KULLANICI: ${m.content}` : `${m.author}: ${m.content}`
+  ).join('\n');
+  const prevMem = state.memory || '';
+  const sys = `Aşağıda bir yapay zeka sahnesindeki konuşma var. Önceki hafıza notları varsa onları da dahil ederek 3-5 KISA cümlelik bir hafıza özeti çıkar.
+Hangi konular konuşuldu, kullanıcı kendisi hakkında ne paylaştı (iş, ilişki, hobi, sorun), karakterler kullanıcıya ne dedi. Sonraki oturumlarda "Geçen sefer X demiştin" diyebilmek için. Tek paragraf, max 60 kelime.`;
+  const user = (prevMem ? `[ÖNCEKİ HAFIZA]\n${prevMem}\n\n` : '') + `[BU OTURUM]\n${transcript}`;
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.apiKey}` },
+      body: JSON.stringify({
+        model: state.model,
+        messages: [{ role:'system', content: sys }, { role:'user', content: user }],
+        temperature: 0.5, max_tokens: 200
+      })
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.choices[0].message.content.trim();
+  } catch(_) { return null; }
+}
+
+async function persistMemoryNow() {
+  if (!state.apiKey || state.history.length < 2) return;
+  const summary = await generateSummary();
+  if (summary) saveMemoryFor(state.sceneId, summary);
+}
+
+/* =========================================================
+   VOICE: OpenAI TTS (yüksek kalite) + Web Audio analyser
+   ========================================================= */
+let audioCtx = null;
+let currentLevel = 0;     // 0-1, son ses seviyesi (orb için)
+let currentSpeakerId = null;
+
+function ensureAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// TTS önbelleği — kısa, sık tekrarlayan tepkiler (haha, hmm, yok ya...) ANINDA çalsın
+const ttsCache = new Map();        // key -> blobURL (kalıcı)
+const TTS_CACHE_MAX_LEN = 35;      // bu karakter sayısının altındakileri cache'le
+const TTS_CACHE_LIMIT = 80;        // max entry sayısı
+
+function ttsCacheKey(voice, text, speed) {
+  return voice + '|' + (speed || 1) + '|' +
+    text.toLowerCase().trim().replace(/\s+/g, ' ').replace(/[.,!?;:]+$/g, '');
+}
+
+async function ttsOpenAI(voice, text, speed) {
+  const useCache = text.length <= TTS_CACHE_MAX_LEN;
+  const key = useCache ? ttsCacheKey(voice, text, speed) : null;
+
+  if (useCache && ttsCache.has(key)) {
+    // Aynı URL'yi tekrar tekrar kullanırken her seferinde yeni Audio() alabilir,
+    // ama Audio.src aynı blob'a referans tutar → tarayıcı sorunsuz oynatır.
+    return ttsCache.get(key);
+  }
+
+  const res = await fetch('https://api.openai.com/v1/audio/speech', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'tts-1',
+      voice: voice,
+      input: text,
+      speed: speed || 1.0,
+      response_format: 'mp3'
+    })
+  });
+  if (!res.ok) throw new Error(`TTS ${res.status}`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+
+  if (useCache) {
+    // LRU benzeri: limiti aşınca en eski entry'leri sil
+    if (ttsCache.size >= TTS_CACHE_LIMIT) {
+      const oldKeys = Array.from(ttsCache.keys()).slice(0, 20);
+      for (const k of oldKeys) {
+        try { URL.revokeObjectURL(ttsCache.get(k)); } catch(_) {}
+        ttsCache.delete(k);
+      }
+    }
+    ttsCache.set(key, url);
+  }
+  return url;
+}
+
+// Browser TTS yedeği (OpenAI TTS başarısız olursa)
+function speakFallback(personaId, text) {
+  return new Promise(resolve => {
+    if (!window.speechSynthesis) { resolve(); return; }
+    try { window.speechSynthesis.cancel(); } catch(_) {}
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'tr-TR';
+    u.rate = 1.2;
+    u.onstart = () => setAiState(personaId, 'speaking');
+    u.onend = () => { setAiState(personaId, 'idle'); resolve(); };
+    u.onerror = () => { setAiState(personaId, 'idle'); resolve(); };
+    window.speechSynthesis.speak(u);
+    setTimeout(resolve, Math.min(20000, 1500 + text.length * 60));
+  });
+}
+
+async function speak(personaId, text) {
+  if (!state.voiceOn) return;
+  const persona = state.ais.find(p => p.id === personaId) || PERSONAS_ALL().find(p => p.id === personaId);
+  if (!persona) return;
+  ensureAudioCtx();
+
+  let url;
+  try {
+    url = await ttsOpenAI(persona.voice, text, persona.speed);
+  } catch (e) {
+    console.warn('OpenAI TTS başarısız, tarayıcı sesine düşülüyor:', e);
+    return speakFallback(personaId, text);
+  }
+
+  return new Promise(resolve => {
+    const audio = new Audio(url);
+    audio.crossOrigin = 'anonymous';
+    let analyser, dataArr, rafId, src;
+    let resolved = false;
+    const resolveOnce = () => { if (!resolved) { resolved = true; resolve(); } };
+
+    const fullCleanup = () => {
+      cancelAnimationFrame(rafId);
+      if (currentSpeakerId === personaId) {
+        currentLevel = 0;
+        currentSpeakerId = null;
+      }
+      setAiState(personaId, 'idle');
+      // Cache'teki URL'leri SİLME, sonra tekrar kullanılacak
+      const cached = Array.from(ttsCache.values()).includes(url);
+      if (!cached) { try { URL.revokeObjectURL(url); } catch(_) {} }
+      try { src.disconnect(); analyser.disconnect(); } catch(_) {}
+      resolveOnce();
+    };
+
+    try {
+      src = audioCtx.createMediaElementSource(audio);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.7;
+      src.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      dataArr = new Uint8Array(analyser.frequencyBinCount);
+
+      const tick = () => {
+        analyser.getByteFrequencyData(dataArr);
+        let sum = 0;
+        for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
+        if (currentSpeakerId === personaId) {
+          currentLevel = (sum / dataArr.length) / 255;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) {
+      // Analyser kurulmazsa sorun değil, ses yine çalsın
+    }
+
+    audio.onplay = () => {
+      currentSpeakerId = personaId;
+      setAiState(personaId, 'speaking');
+    };
+    // OVERLAP: ses bitmeden 220ms önce zinciri serbest bırak →
+    // sonraki AI'nin TTS'i hemen başlar, gerçek konuşma üst üste binme hissi
+    audio.ontimeupdate = () => {
+      if (audio.duration > 0 && !resolved &&
+          audio.currentTime > audio.duration - 0.22) {
+        resolveOnce();
+      }
+    };
+    audio.onended = fullCleanup;
+    audio.onerror = fullCleanup;
+    audio.play().catch(fullCleanup);
+  });
+}
+
+/* =========================================================
+   VOICE: speech recognition (Türkçe)
+   ========================================================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+function initRecognition() {
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = 'tr-TR';
+  r.interimResults = true;
+  r.continuous = false;
+  return r;
+}
+function startListeningLoop() {
+  if (state.realtime) return;       // realtime kendi mikrofonunu kullanır
+  if (!SR) return;
+  if (state.busy) return;
+  if (state.listening) return;
+  recog = initRecognition();
+  if (!recog) return;
+  state.listening = true;
+  const btn = document.getElementById('mic-btn');
+  if (btn) { btn.classList.add('listening'); btn.textContent = '🎙️ DİNLENİYOR'; }
+  setStatus('DİNLENİYOR');
+
+  let finalText = '';
+  recog.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    document.getElementById('user-input').value = (finalText + interim).trim();
+  };
+  recog.onerror = (e) => {
+    if (e.error !== 'no-speech' && e.error !== 'aborted') {
+      pushSystem(`MİKROFON: ${e.error}`);
+    }
+  };
+  recog.onend = () => {
+    state.listening = false;
+    if (recog) { recog = null; }
+    const btn = document.getElementById('mic-btn');
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 KONUŞ'; }
+    const t = (finalText || '').trim();
+    document.getElementById('user-input').value = '';
+    if (t && !state.busy) {
+      userTurn(t);
+    } else if (state.handsFree && !state.busy) {
+      // Sessizlik geçti — döngüyü yeniden başlat
+      setTimeout(() => startListeningLoop(), 250);
+    }
+  };
+  try { recog.start(); } catch(_) { state.listening = false; }
+}
+
+function pauseListening() {
+  if (recog) { try { recog.abort(); } catch(_) {} recog = null; }
+  state.listening = false;
+  const btn = document.getElementById('mic-btn');
+  if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 KONUŞ'; }
+}
+
+// Geri uyumluluk: mic butonu tek seferlik tetikleyici
+function startListening() {
+  if (state.handsFree) { pauseListening(); state.handsFree = false; updateHandsFreeBtn(); }
+  if (state.busy) return;
+  if (!SR) { alert('Tarayıcın ses tanımayı desteklemiyor. Chrome veya Edge kullan.'); return; }
+  if (state.listening) { pauseListening(); return; }
+  startListeningLoop();
+}
+
+/* =========================================================
+   PUSH-TO-TALK — basılı tutarken dinle, bırakınca gönder
+   ========================================================= */
+let pttActive = false;
+let pttRecog = null;
+let pttFinal = '';
+let pttInterim = '';
+
+function startPushToTalk() {
+  if (pttActive || state.busy || state.realtime) return;
+  if (!SR) { alert('Tarayıcın ses tanımayı desteklemiyor. Chrome veya Edge kullan.'); return; }
+  // Hands-free aktifse onu durdur
+  if (state.listening) pauseListening();
+
+  pttFinal = '';
+  pttInterim = '';
+  const r = new SR();
+  r.lang = 'tr-TR';
+  r.continuous = true;       // bırakana kadar dinle
+  r.interimResults = true;
+  pttRecog = r;
+  pttActive = true;
+
+  const btn = document.getElementById('mic-btn');
+  if (btn) { btn.classList.add('listening'); btn.textContent = '🎙️ KONUŞ...'; }
+  document.getElementById('ptt-indicator').classList.add('on');
+  setStatus('KONUŞ — BIRAK GÖNDERSİN');
+
+  r.onresult = (e) => {
+    let interim = '';
+    let finalAdd = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalAdd += t;
+      else interim += t;
+    }
+    if (finalAdd) pttFinal += finalAdd;
+    pttInterim = interim;
+    document.getElementById('user-input').value = (pttFinal + pttInterim).trim();
+  };
+  r.onerror = (e) => {
+    if (e.error !== 'no-speech' && e.error !== 'aborted') {
+      console.warn('PTT recog error:', e.error);
+    }
+  };
+  r.onend = () => {
+    pttActive = false;
+    pttRecog = null;
+    const text = (pttFinal + pttInterim).trim();
+    pttFinal = '';
+    pttInterim = '';
+    document.getElementById('user-input').value = '';
+    const btn = document.getElementById('mic-btn');
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 BASILI TUT'; }
+    document.getElementById('ptt-indicator').classList.remove('on');
+    if (text && !state.busy) userTurn(text);
+    else setStatus(state.handsFree ? 'DİNLENİYOR' : 'HAZIR');
+  };
+
+  try { r.start(); }
+  catch(_) {
+    pttActive = false;
+    pttRecog = null;
+    const btn = document.getElementById('mic-btn');
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 BASILI TUT'; }
+  }
+}
+
+function stopPushToTalk() {
+  if (!pttActive || !pttRecog) return;
+  try { pttRecog.stop(); } catch(_) {}
+}
+
+function updateHandsFreeBtn() {
+  const btn = document.getElementById('handsfree-btn');
+  if (!btn) return;
+  btn.textContent = state.handsFree ? '🎙️ ELLER SERBEST: AÇIK' : '🎤 ELLER SERBEST: KAPALI';
+  btn.classList.toggle('off', !state.handsFree);
+}
+
+/* =========================================================
+   REALTIME API — gerçek zamanlı sesli sohbet (tek karakter)
+   ========================================================= */
+let rtWs = null;
+let rtMicStream = null;
+let rtAudioCtx = null;
+let rtSourceNode = null;
+let rtProcessor = null;
+let rtSilentGain = null;
+let rtPersona = null;
+let rtPlayCtx = null;
+let rtPlayTime = 0;
+
+async function toggleRealtime() {
+  if (state.realtime) { stopRealtime(); return; }
+  if (state.busy) { alert('Önce mevcut konuşma bitsin.'); return; }
+  const persona = state.ais[0];
+  if (!persona) return;
+  const msg = state.ais.length > 1
+    ? `Realtime modu tek karakterle çalışır.\n"${persona.name}" ile devam et?\n\n⚠️ Maliyet normal modun ~4 katı.`
+    : `"${persona.name}" ile Realtime modu başlatılsın mı?\n\n⚠️ Maliyet normal modun ~4 katı.`;
+  if (!confirm(msg)) return;
+  try { await startRealtime(persona); }
+  catch (e) { alert('Realtime başlatılamadı: ' + e.message); stopRealtime(); }
+}
+
+async function startRealtime(persona) {
+  rtPersona = persona;
+  pauseListening();
+  state.handsFree = false;
+  updateHandsFreeBtn();
+  setStatus('REALTIME BAĞLANIYOR...');
+
+  const ws = new WebSocket(
+    'wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-12-17',
+    ['realtime', 'openai-insecure-api-key.' + state.apiKey, 'openai-beta.realtime-v1']
+  );
+  rtWs = ws;
+
+  ws.onopen = async () => {
+    state.realtime = true;
+    const btn = document.getElementById('realtime-btn');
+    btn.classList.add('active');
+    btn.textContent = '⚡ REALTIME: AÇIK';
+    setStatus('REALTIME AKTİF');
+    pushSystem(`⚡ ${persona.name} ile gerçek zamanlı bağlantı kuruldu — konuşmaya başlayabilirsin`);
+
+    ws.send(JSON.stringify({
+      type: 'session.update',
+      session: {
+        modalities: ['audio', 'text'],
+        instructions: `Sen ${persona.name}'sın. ${persona.blurb}. SADECE TÜRKÇE konuş. Kısa, doğal, 1-2 cümle. Karaktere sadık kal.`,
+        voice: persona.voice,
+        input_audio_format: 'pcm16',
+        output_audio_format: 'pcm16',
+        input_audio_transcription: { model: 'whisper-1' },
+        turn_detection: {
+          type: 'server_vad',
+          threshold: 0.55,
+          prefix_padding_ms: 250,
+          silence_duration_ms: 500
+        },
+        temperature: 0.85
+      }
+    }));
+
+    try { await startRealtimeMic(); }
+    catch(e) { alert('Mikrofon açılamadı: ' + e.message); stopRealtime(); }
+  };
+
+  ws.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    handleRealtimeEvent(msg);
+  };
+
+  ws.onerror = (e) => {
+    console.error('Realtime WS error', e);
+    pushSystem('⚠️ Realtime bağlantı hatası');
+  };
+
+  ws.onclose = () => {
+    if (state.realtime) {
+      pushSystem('🔌 Realtime bağlantısı kapandı');
+      stopRealtime();
+    }
+  };
+}
+
+function handleRealtimeEvent(msg) {
+  switch (msg.type) {
+    case 'response.created':
+    case 'response.output_item.added':
+      if (rtPersona) setAiState(rtPersona.id, 'speaking');
+      break;
+    case 'response.audio.delta':
+      if (msg.delta) playRealtimeChunk(msg.delta);
+      break;
+    case 'response.audio.done':
+    case 'response.done':
+      if (rtPersona) setAiState(rtPersona.id, 'idle');
+      setStatus('REALTIME AKTİF');
+      break;
+    case 'input_audio_buffer.speech_started':
+      // Kullanıcı konuşmaya başladı — AI'yi anında sustur (söz kesme!)
+      stopRealtimePlayback();
+      if (rtPersona) setAiState(rtPersona.id, 'idle');
+      setStatus('DİNLENİYOR');
+      if (rtWs && rtWs.readyState === 1) {
+        rtWs.send(JSON.stringify({ type: 'response.cancel' }));
+      }
+      break;
+    case 'input_audio_buffer.speech_stopped':
+      setStatus('İŞLENİYOR');
+      break;
+    case 'conversation.item.input_audio_transcription.completed':
+      if (msg.transcript) pushUser(msg.transcript);
+      break;
+    case 'response.audio_transcript.done':
+      if (msg.transcript && rtPersona) pushAi(rtPersona, msg.transcript);
+      break;
+    case 'error':
+      console.error('Realtime API error:', msg.error);
+      pushSystem('⚠️ ' + (msg.error?.message || 'Realtime hatası'));
+      break;
+  }
+}
+
+function playRealtimeChunk(base64Pcm) {
+  if (!rtPlayCtx) {
+    rtPlayCtx = new AudioContext({ sampleRate: 24000 });
+    rtPlayTime = rtPlayCtx.currentTime;
+  }
+  const binary = atob(base64Pcm);
+  const len = binary.length / 2;
+  const i16 = new Int16Array(len);
+  for (let i = 0; i < len; i++) {
+    let v = binary.charCodeAt(i*2) | (binary.charCodeAt(i*2+1) << 8);
+    if (v >= 0x8000) v -= 0x10000;
+    i16[i] = v;
+  }
+  const f32 = new Float32Array(len);
+  for (let i = 0; i < len; i++) f32[i] = i16[i] / 32768;
+
+  const buf = rtPlayCtx.createBuffer(1, len, 24000);
+  buf.getChannelData(0).set(f32);
+  const src = rtPlayCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(rtPlayCtx.destination);
+  const startAt = Math.max(rtPlayCtx.currentTime + 0.02, rtPlayTime);
+  src.start(startAt);
+  rtPlayTime = startAt + buf.duration;
+}
+
+function stopRealtimePlayback() {
+  rtPlayTime = 0;
+  if (rtPlayCtx) {
+    try { rtPlayCtx.close(); } catch(_) {}
+    rtPlayCtx = null;
+  }
+}
+
+async function startRealtimeMic() {
+  rtMicStream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, sampleRate: 24000, echoCancellation: true, noiseSuppression: true }
+  });
+  rtAudioCtx = new AudioContext({ sampleRate: 24000 });
+  rtSourceNode = rtAudioCtx.createMediaStreamSource(rtMicStream);
+  rtProcessor = rtAudioCtx.createScriptProcessor(2048, 1, 1);
+  rtProcessor.onaudioprocess = (e) => {
+    if (!rtWs || rtWs.readyState !== 1) return;
+    const f32 = e.inputBuffer.getChannelData(0);
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++) {
+      let s = Math.max(-1, Math.min(1, f32[i]));
+      i16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    const bytes = new Uint8Array(i16.buffer);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin);
+    rtWs.send(JSON.stringify({ type: 'input_audio_buffer.append', audio: b64 }));
+  };
+  rtSourceNode.connect(rtProcessor);
+  rtSilentGain = rtAudioCtx.createGain();
+  rtSilentGain.gain.value = 0;
+  rtProcessor.connect(rtSilentGain);
+  rtSilentGain.connect(rtAudioCtx.destination);
+}
+
+function stopRealtime() {
+  state.realtime = false;
+  const btn = document.getElementById('realtime-btn');
+  if (btn) { btn.classList.remove('active'); btn.textContent = '⚡ REALTIME'; }
+  if (rtWs) { try { rtWs.close(); } catch(_) {} rtWs = null; }
+  if (rtProcessor) { try { rtProcessor.disconnect(); } catch(_) {} rtProcessor = null; }
+  if (rtSourceNode) { try { rtSourceNode.disconnect(); } catch(_) {} rtSourceNode = null; }
+  if (rtSilentGain) { try { rtSilentGain.disconnect(); } catch(_) {} rtSilentGain = null; }
+  if (rtAudioCtx) { try { rtAudioCtx.close(); } catch(_) {} rtAudioCtx = null; }
+  if (rtMicStream) { rtMicStream.getTracks().forEach(t => t.stop()); rtMicStream = null; }
+  stopRealtimePlayback();
+  if (rtPersona) setAiState(rtPersona.id, 'idle');
+  rtPersona = null;
+  setStatus('HAZIR');
+}
+
+/* =========================================================
+   STARFIELD background
+   ========================================================= */
+(function starfield(){
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    stars = Array.from({length: 120}, () => ({
+      x: Math.random()*c.width,
+      y: Math.random()*c.height,
+      r: Math.random()*1.4 + 0.2,
+      v: Math.random()*0.3 + 0.05,
+      a: Math.random()
+    }));
+  }
+  window.addEventListener('resize', resize); resize();
+  function loop() {
+    ctx.clearRect(0,0,c.width,c.height);
+    for (const s of stars) {
+      s.y += s.v;
+      s.a += 0.02;
+      if (s.y > c.height) s.y = 0;
+      ctx.fillStyle = `rgba(0,229,255,${0.2 + Math.sin(s.a)*0.2})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* =========================================================
+   SPLASH HANDLERS
+   ========================================================= */
+const sceneGrid = document.getElementById('scene-grid');
+const sceneInfo = document.getElementById('scene-info');
+const countWrapper = document.getElementById('count-wrapper');
+const promptsWrap = document.getElementById('splash-prompts');
+
+// Sahne kartlarını yeniden çiz (custom sahne eklenince çağrılır)
+function rebuildSceneGrid() {
+  sceneGrid.innerHTML = '';
+  SCENES().forEach((s) => {
+    const tile = document.createElement('div');
+    tile.className = 'scene-tile' + (s.id === state.sceneId ? ' active' : '');
+    tile.dataset.id = s.id;
+    const isCustom = !!s.isCustom;
+    tile.innerHTML = `
+      <div class="scene-emoji">${s.emoji}</div>
+      <div class="scene-tile-name">${s.name}</div>
+      <div class="scene-tile-desc">${s.desc}</div>
+      ${isCustom ? '<div class="scene-tile-custom">ÖZEL</div>' : ''}
+    `;
+    tile.addEventListener('click', () => selectScene(s.id));
+    sceneGrid.appendChild(tile);
+  });
+  // "+ YENİ SAHNE" kartı
+  const newTile = document.createElement('div');
+  newTile.className = 'scene-tile scene-tile-new';
+  newTile.innerHTML = `
+    <div class="scene-emoji">✨</div>
+    <div class="scene-tile-name">YENİ SAHNE YARAT</div>
+    <div class="scene-tile-desc">Annem, babam, hayali karakterler...</div>
+  `;
+  newTile.addEventListener('click', () => openSceneEditor(null));
+  sceneGrid.appendChild(newTile);
+}
+
+function selectScene(id) {
+  state.sceneId = id;
+  const scene = getScene(id);
+  state.count = scene.defaultCount;
+  sceneGrid.querySelectorAll('.scene-tile').forEach(t => {
+    t.classList.toggle('active', t.dataset.id === id);
+  });
+  const memberList = scene.members.slice(0, scene.defaultCount)
+    .map(m => `<span style="color:${m.color}">${m.name}</span>`).join(' · ');
+  let info = `<b>Katılımcılar:</b> ${memberList}`;
+  if (scene.isCustom) {
+    info += ` <a href="#" id="edit-scene-link" style="margin-left:8px;color:var(--cyan)">[düzenle]</a>`;
+  }
+  sceneInfo.innerHTML = info;
+  if (scene.isCustom) {
+    document.getElementById('edit-scene-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      openSceneEditor(scene.id);
+    });
+  }
+  countWrapper.style.display = scene.selectableCount ? 'block' : 'none';
+  if (scene.selectableCount) {
+    countRow.querySelectorAll('.count-btn').forEach(x => {
+      x.classList.toggle('active', parseInt(x.dataset.n) === scene.defaultCount);
+    });
+  }
+  // Hızlı başlat prompt'ları
+  renderSplashPrompts(scene);
+}
+
+function renderSplashPrompts(scene) {
+  const prompts = scene.prompts || [];
+  if (!prompts.length) { promptsWrap.style.display = 'none'; return; }
+  promptsWrap.style.display = 'block';
+  promptsWrap.innerHTML = `
+    <div class="prompts-label">⚡ HIZLI BAŞLAT (tıkla, doğrudan gönderilsin):</div>
+    <div class="prompts-chips">
+      ${prompts.map((p, i) => `<button class="prompt-chip" data-i="${i}">${escapeHtml(p)}</button>`).join('')}
+    </div>
+  `;
+  promptsWrap.querySelectorAll('.prompt-chip').forEach((btn, i) => {
+    btn.addEventListener('click', () => startWithPrompt(prompts[i]));
+  });
+}
+
+const countRow = document.getElementById('count-row');
+countRow.querySelectorAll('.count-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    countRow.querySelectorAll('.count-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.count = parseInt(b.dataset.n);
+    const scene = getActiveScene();
+    const memberList = scene.members.slice(0, state.count)
+      .map(m => `<span style="color:${m.color}">${m.name}</span>`).join(' · ');
+    sceneInfo.innerHTML = `<b>Katılımcılar:</b> ${memberList}`;
+  });
+});
+
+rebuildSceneGrid();
+selectScene(SCENES()[0].id);
+
+/* =========================================================
+   SCENE EDITOR (Custom Scene)
+   ========================================================= */
+const VOICE_OPTIONS = [
+  { v: 'onyx',    label: 'Onyx — derin erkek' },
+  { v: 'echo',    label: 'Echo — orta erkek' },
+  { v: 'fable',   label: 'Fable — ağır erkek' },
+  { v: 'alloy',   label: 'Alloy — nötr' },
+  { v: 'shimmer', label: 'Shimmer — sıcak kadın' },
+  { v: 'nova',    label: 'Nova — canlı kadın' }
+];
+const DEFAULT_COLORS = ['#00e5ff','#ff2dd1','#ffd166','#66ffb2','#c8a4ff','#ff5e7e'];
+let editorEditingId = null; // null = yeni, id = mevcut
+
+function openSceneEditor(sceneId) {
+  editorEditingId = sceneId;
+  const editor = document.getElementById('scene-editor');
+  editor.style.display = 'flex';
+
+  if (sceneId) {
+    const s = getScene(sceneId);
+    document.getElementById('editor-title').textContent = `DÜZENLE: ${s.name}`;
+    document.getElementById('ed-name').value = s.name;
+    document.getElementById('ed-emoji').value = s.emoji;
+    document.getElementById('ed-desc').value = s.desc;
+    document.getElementById('ed-intro').value = s.intro;
+    document.getElementById('ed-rel').value = s.relationships || '';
+    document.getElementById('ed-prompts').value = (s.prompts || []).join('\n');
+    document.getElementById('ed-members').innerHTML = '';
+    s.members.forEach(m => addMemberRow(m));
+    document.getElementById('ed-delete').style.display = s.isCustom ? 'block' : 'none';
+  } else {
+    document.getElementById('editor-title').textContent = 'YENİ SAHNE YARAT';
+    document.getElementById('ed-name').value = '';
+    document.getElementById('ed-emoji').value = '🎬';
+    document.getElementById('ed-desc').value = '';
+    document.getElementById('ed-intro').value = '';
+    document.getElementById('ed-rel').value = '';
+    document.getElementById('ed-prompts').value = '';
+    document.getElementById('ed-members').innerHTML = '';
+    addMemberRow();
+    addMemberRow();
+    document.getElementById('ed-delete').style.display = 'none';
+  }
+}
+
+function closeSceneEditor() {
+  document.getElementById('scene-editor').style.display = 'none';
+}
+
+function addMemberRow(data) {
+  const wrap = document.getElementById('ed-members');
+  const idx = wrap.children.length;
+  const d = data || {
+    name: '', role: '',
+    color: DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+    voice: VOICE_OPTIONS[idx % VOICE_OPTIONS.length].v,
+    blurb: ''
+  };
+  const row = document.createElement('div');
+  row.className = 'member-row';
+  row.innerHTML = `
+    <button class="member-del" type="button">SİL</button>
+    <div class="member-row-head">
+      <input type="text" class="m-name" placeholder="Karakter Adı (örn. ANNEM)" maxlength="20" value="${escapeAttr(d.name)}"/>
+      <input type="color" class="m-color" value="${d.color}"/>
+      <select class="m-voice">
+        ${VOICE_OPTIONS.map(o => `<option value="${o.v}" ${o.v === d.voice ? 'selected':''}>${o.label}</option>`).join('')}
+      </select>
+    </div>
+    <input type="text" class="m-role" placeholder="Rolü (örn. Anne / Patron / Eski Sevgili)" maxlength="30" value="${escapeAttr(d.role || '')}"/>
+    <textarea class="m-blurb" placeholder="Kişilik tanımı (örn: tatlı dilli ama iğneleyici kadın, sürekli yemek yedirmek isteyen anne...)" maxlength="240">${escapeHtml(d.blurb || '')}</textarea>
+  `;
+  row.querySelector('.member-del').addEventListener('click', () => {
+    if (wrap.children.length > 2) row.remove();
+    else alert('En az 2 karakter olmalı');
+  });
+  wrap.appendChild(row);
+}
+
+function escapeAttr(s) {
+  return (s || '').replace(/"/g, '&quot;');
+}
+
+function collectEditorData() {
+  const name = document.getElementById('ed-name').value.trim();
+  const emoji = document.getElementById('ed-emoji').value.trim() || '🎬';
+  const desc = document.getElementById('ed-desc').value.trim();
+  const intro = document.getElementById('ed-intro').value.trim();
+  const rel = document.getElementById('ed-rel').value.trim();
+  const promptsText = document.getElementById('ed-prompts').value.trim();
+  const prompts = promptsText ? promptsText.split('\n').map(p => p.trim()).filter(Boolean) : [];
+
+  const memberRows = document.querySelectorAll('#ed-members .member-row');
+  const members = [];
+  memberRows.forEach((r, i) => {
+    const nm = r.querySelector('.m-name').value.trim();
+    const role = r.querySelector('.m-role').value.trim();
+    const color = r.querySelector('.m-color').value;
+    const voice = r.querySelector('.m-voice').value;
+    const blurb = r.querySelector('.m-blurb').value.trim();
+    if (!nm) return;
+    const id = nm.toUpperCase().replace(/[^A-Z0-9ĞÜŞİÖÇ]/g, '') + '_' + i;
+    members.push({ id, name: nm, role: role || 'Karakter', color, voice, speed: 1.15, blurb });
+  });
+
+  if (!name) throw new Error('Sahne adı zorunlu');
+  if (members.length < 2) throw new Error('En az 2 karakter eklemen lazım');
+
+  return { name, emoji, desc: desc || name, intro: intro || `Sen bir "${name}" sahnesini simüle ediyorsun. Karakterler doğal, samimi konuşur.`, relationships: rel, prompts, members };
+}
+
+function saveScene() {
+  let data;
+  try { data = collectEditorData(); }
+  catch(e) { alert(e.message); return; }
+
+  const sceneObj = {
+    id: editorEditingId || ('custom_' + Date.now()),
+    isCustom: true,
+    selectableCount: false,
+    defaultCount: data.members.length,
+    placeholder: 'Sahneye bir şey söyle...',
+    bg: 'radial-gradient(ellipse at 30% 20%, #2a0a3a 0%, #03060d 60%)',
+    ...data
+  };
+
+  if (editorEditingId) {
+    const i = CUSTOM_SCENES.findIndex(s => s.id === editorEditingId);
+    if (i >= 0) CUSTOM_SCENES[i] = sceneObj;
+    else CUSTOM_SCENES.push(sceneObj);
+  } else {
+    CUSTOM_SCENES.push(sceneObj);
+  }
+  saveCustomScenes(CUSTOM_SCENES);
+  closeSceneEditor();
+  rebuildSceneGrid();
+  selectScene(sceneObj.id);
+}
+
+function deleteScene() {
+  if (!editorEditingId) return;
+  if (!confirm('Bu sahneyi silmek istediğine emin misin?')) return;
+  CUSTOM_SCENES = CUSTOM_SCENES.filter(s => s.id !== editorEditingId);
+  saveCustomScenes(CUSTOM_SCENES);
+  closeSceneEditor();
+  rebuildSceneGrid();
+  selectScene(BUILTIN_SCENES[0].id);
+}
+
+function exportScene() {
+  let data;
+  try { data = collectEditorData(); }
+  catch(e) { alert(e.message); return; }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nexus-sahne-${data.name.replace(/\s+/g, '-')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importScene(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.name || !data.members) throw new Error('Geçersiz sahne dosyası');
+      document.getElementById('ed-name').value = data.name || '';
+      document.getElementById('ed-emoji').value = data.emoji || '🎬';
+      document.getElementById('ed-desc').value = data.desc || '';
+      document.getElementById('ed-intro').value = data.intro || '';
+      document.getElementById('ed-rel').value = data.relationships || '';
+      document.getElementById('ed-prompts').value = (data.prompts || []).join('\n');
+      document.getElementById('ed-members').innerHTML = '';
+      data.members.forEach(m => addMemberRow(m));
+    } catch(err) { alert('Dosya okunamadı: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('editor-close').addEventListener('click', closeSceneEditor);
+document.querySelector('.editor-backdrop').addEventListener('click', closeSceneEditor);
+document.getElementById('ed-add-member').addEventListener('click', () => {
+  const wrap = document.getElementById('ed-members');
+  if (wrap.children.length >= 5) { alert('En fazla 5 karakter'); return; }
+  addMemberRow();
+});
+document.getElementById('ed-save').addEventListener('click', saveScene);
+document.getElementById('ed-delete').addEventListener('click', deleteScene);
+document.getElementById('ed-export').addEventListener('click', exportScene);
+document.getElementById('ed-import').addEventListener('click', () => {
+  document.getElementById('ed-import-file').click();
+});
+document.getElementById('ed-import-file').addEventListener('change', (e) => {
+  if (e.target.files[0]) importScene(e.target.files[0]);
+});
+
+/* =========================================================
+   Splash'ta prompt tıklayınca direkt başlat
+   ========================================================= */
+let _pendingPrompt = null;
+function startWithPrompt(text) {
+  _pendingPrompt = text;
+  document.getElementById('start-btn').click();
+}
+
+/* =========================================================
+   MAHKEME — duruşma kurulumu, taraf çubuğu, KARAR overlay
+   ========================================================= */
+let _courtStartCb = null;
+let _courtMode = 'single';
+let _lastCaseSummary = '';
+
+function openCourtSetup(cb) {
+  _courtStartCb = cb;
+  _courtMode = 'single';
+  const modal = document.getElementById('court-setup');
+  modal.style.display = 'flex';
+  modal.querySelectorAll('.court-mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === 'single');
+  });
+  document.getElementById('cs-davali-wrap').style.display = 'none';
+  document.getElementById('cs-davaci-label').textContent = 'Davacının Adı (sen)';
+  document.getElementById('cs-info').textContent =
+    'Tek taraf modunda sen davacısın; AV. BERK seni savunur, AV. EZGİ karşı tarafı temsilen saldırır.';
+}
+
+document.querySelectorAll('#court-setup .court-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    _courtMode = btn.dataset.mode;
+    document.querySelectorAll('#court-setup .court-mode-btn').forEach(b =>
+      b.classList.toggle('active', b === btn));
+    const dual = _courtMode === 'dual';
+    document.getElementById('cs-davali-wrap').style.display = dual ? 'block' : 'none';
+    document.getElementById('cs-davaci-label').textContent =
+      dual ? 'Davacının Adı (davayı açan)' : 'Davacının Adı (sen)';
+    document.getElementById('cs-info').textContent = dual
+      ? 'İki taraf modunda davacı ve davalı sırayla konuşur. Alttaki çubuktan kimin konuştuğunu seçersin. AV. BERK davacıyı, AV. EZGİ davalıyı savunur.'
+      : 'Tek taraf modunda sen davacısın; AV. BERK seni savunur, AV. EZGİ karşı tarafı temsilen saldırır.';
+  });
+});
+
+document.getElementById('cs-cancel').addEventListener('click', () => {
+  document.getElementById('court-setup').style.display = 'none';
+  _courtStartCb = null;
+});
+
+document.getElementById('cs-start').addEventListener('click', () => {
+  const davaci = (document.getElementById('cs-davaci').value.trim()) || 'Davacı';
+  const davali = (document.getElementById('cs-davali').value.trim()) || 'Davalı';
+  state.court = {
+    active: true,
+    mode: _courtMode,
+    davaci, davali,
+    current: 'davaci'
+  };
+  document.getElementById('court-setup').style.display = 'none';
+  const cb = _courtStartCb; _courtStartCb = null;
+  if (cb) cb();
+});
+
+function setupCourtBar() {
+  const bar = document.getElementById('court-bar');
+  if (!state.court.active || state.court.mode !== 'dual') {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'flex';
+  const dvc = document.getElementById('cb-davaci');
+  const dvl = document.getElementById('cb-davali');
+  dvc.textContent = '🧍 ' + state.court.davaci;
+  dvl.textContent = '🧍 ' + state.court.davali;
+  const sync = () => {
+    dvc.classList.toggle('active', state.court.current === 'davaci');
+    dvl.classList.toggle('active', state.court.current === 'davali');
+    document.getElementById('user-input').placeholder =
+      (state.court.current === 'davaci' ? state.court.davaci : state.court.davali) +
+      ' olarak konuş...';
+  };
+  dvc.onclick = () => { state.court.current = 'davaci'; sync(); };
+  dvl.onclick = () => { state.court.current = 'davali'; sync(); };
+  sync();
+}
+
+// KARAR overlay göster
+function showVerdict(text) {
+  const ov = document.getElementById('verdict-overlay');
+  document.getElementById('verdict-text').textContent = text;
+  ov.style.display = 'flex';
+}
+document.getElementById('verdict-close').addEventListener('click', () => {
+  document.getElementById('verdict-overlay').style.display = 'none';
+});
+document.getElementById('verdict-download').addEventListener('click', () => {
+  const c = state.court;
+  const now = new Date().toLocaleString('tr-TR');
+  const transcript = state.history.map(m => {
+    if (m.author === 'USER') return `${m.partyLabel || 'TARAF'}: ${m.content}`;
+    const p = PERSONAS_ALL().find(x => x.id === m.author);
+    return `${p ? p.name : m.author}: ${m.content}`;
+  }).join('\n');
+  const doc =
+`═══════════════════════════════════════
+     WAGNER CREATIVE AI MAHKEMESİ
+        DURUŞMA TUTANAĞI
+═══════════════════════════════════════
+Tarih: ${now}
+Duruşma Tipi: ${c.mode === 'dual' ? 'İki Taraflı' : 'Tek Taraflı'}
+Davacı: ${c.davaci}
+${c.mode === 'dual' ? 'Davalı: ' + c.davali : ''}
+
+─── DURUŞMA KAYDI ───
+${transcript}
+
+─── KARAR ───
+${document.getElementById('verdict-text').textContent}
+
+═══════════════════════════════════════
+Bu tutanak WAGNER CREATIVE AI Mahkemesi tarafından
+üretilmiştir, hukuki bağlayıcılığı yoktur.
+═══════════════════════════════════════`;
+  const blob = new Blob([doc], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mahkeme-tutanak-${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Kayıtlı API anahtarını yükle
+try {
+  const saved = localStorage.getItem('nexus_api_key');
+  if (saved) document.getElementById('api-key').value = saved;
+  const savedModel = localStorage.getItem('nexus_model');
+  if (savedModel) document.getElementById('model-select').value = savedModel;
+} catch(_) {}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key.startsWith('sk-')) {
+    alert('Geçerli bir OpenAI API anahtarı gir (sk- ile başlamalı).');
+    return;
+  }
+  state.apiKey = key;
+  state.model = document.getElementById('model-select').value;
+  try {
+    localStorage.setItem('nexus_api_key', key);
+    localStorage.setItem('nexus_model', state.model);
+  } catch(_) {}
+  const scene = getActiveScene();
+
+  // Mahkeme sahnesi → önce duruşma kurulumu
+  if (scene.id === 'mahkeme') {
+    openCourtSetup(() => enterApp(scene));
+  } else {
+    state.court = { active: false };
+    enterApp(scene);
+  }
+});
+
+function enterApp(scene) {
+  state.ais = scene.members.slice(0, state.count);
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.querySelector('header .brand').textContent = scene.name;
+  document.getElementById('user-input').placeholder = scene.placeholder || 'Bir şey söyle...';
+  if (scene.bg) document.body.style.background = scene.bg + ' fixed';
+  state.memory = loadMemoryFor(scene.id);
+  state.moods = loadMoodsFor(scene.id);
+  buildAiRow();
+  state.ais.forEach(a => renderMoodBadge(a.id));
+  pushSystem(`${scene.emoji} ${scene.name} — ${state.count} KATILIMCI`);
+  if (state.memory) pushSystem(`HAFIZA: ${state.memory.slice(0, 80)}...`);
+
+  // Duruşma modu kurulduysa taraf çubuğunu göster
+  setupCourtBar();
+
+  ensureAudioCtx();
+  updateHandsFreeBtn();
+  if (state.handsFree && SR) {
+    setTimeout(() => startListeningLoop(), 400);
+  } else {
+    setStatus('HAZIR — KONUŞMAK İÇİN BASILI TUT 🎤 ya da SPACE');
+  }
+
+  if (_pendingPrompt) {
+    const p = _pendingPrompt; _pendingPrompt = null;
+    setTimeout(() => userTurn(p), 600);
+  }
+}
+
+/* =========================================================
+   AI CARDS + ORBS (audio-reactive style waveform)
+   ========================================================= */
+function buildAiRow() {
+  const row = document.getElementById('ai-row');
+  row.innerHTML = '';
+  state.ais.forEach((p) => {
+    const card = document.createElement('div');
+    card.className = 'ai-card idle';
+    card.id = `card-${p.id}`;
+    card.style.setProperty('--ai-color', p.color);
+    card.innerHTML = `
+      <div class="ai-orb"><canvas id="orb-${p.id}" width="440" height="440"></canvas></div>
+      <div class="ai-name" style="color:${p.color}">${p.name}</div>
+      <div class="ai-role">${p.role}</div>
+      <div class="ai-state">HAZIR</div>
+    `;
+    row.appendChild(card);
+    initOrb(p);
+  });
+}
+
+const orbStates = {}; // id -> { mode: 'idle'|'thinking'|'speaking', t }
+
+function initOrb(p) {
+  const cvs = document.getElementById(`orb-${p.id}`);
+  const ctx = cvs.getContext('2d');
+  orbStates[p.id] = { mode: 'idle', t: 0 };
+  function draw() {
+    const s = orbStates[p.id];
+    s.t += 1;
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0,0,w,h);
+    const cx = w/2, cy = h/2;
+
+    // Dış dönen halka
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(s.t * 0.005);
+    ctx.strokeStyle = p.color + '80';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 22]);
+    ctx.beginPath(); ctx.arc(0, 0, 200, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+
+    // Orta halka (ters yön)
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-s.t * 0.012);
+    ctx.strokeStyle = p.color + '50';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 10]);
+    ctx.beginPath(); ctx.arc(0, 0, 168, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+
+    // İnce iç halka
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(s.t * 0.018);
+    ctx.strokeStyle = p.color + '30';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([2, 6]);
+    ctx.beginPath(); ctx.arc(0, 0, 138, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+    ctx.setLineDash([]);
+
+    // Çekirdek: titreşen radyal dalga formu
+    let amp = 10;
+    let pulseSpeed = 0.04;
+    if (s.mode === 'thinking') { amp = 26; pulseSpeed = 0.14; }
+    if (s.mode === 'speaking') {
+      const lvl = (currentSpeakerId === p.id) ? currentLevel : 0;
+      amp = 32 + lvl * 95;
+      pulseSpeed = 0.22 + lvl * 0.25;
+    }
+
+    const baseR = 100;
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 4;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = s.mode === 'idle' ? 20 : 50;
+    ctx.beginPath();
+    const N = 96;
+    for (let i = 0; i <= N; i++) {
+      const ang = (i/N) * Math.PI * 2;
+      const wobble = Math.sin(ang*5 + s.t*pulseSpeed) * amp
+                   + Math.sin(ang*3 - s.t*pulseSpeed*1.3) * (amp*0.6)
+                   + Math.sin(ang*9 + s.t*pulseSpeed*0.7) * (amp*0.3);
+      const r = baseR + wobble;
+      const x = cx + Math.cos(ang)*r;
+      const y = cy + Math.sin(ang)*r;
+      if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // === BASİT YÜZ (gözler + ağız) ===
+    const female = ['shimmer','nova','alloy'].includes(p.voice);
+    // Karakter id'sinden deterministik ufak varyasyon
+    const seed = (p.id || '').split('').reduce((a,c) => a + c.charCodeAt(0), 0);
+    const eyeOff = 26 + (seed % 6);
+    const eyeY = -8 - (seed % 4);
+    // Blink: her ~3 saniyede bir gözler kapanır
+    const blinkCycle = 180 + (seed % 60);
+    const blinkPhase = s.t % blinkCycle;
+    const blinking = blinkPhase < 6;
+    const eyeH = blinking ? 1 : (female ? 7 : 5);
+    const eyeW = female ? 5 : 6;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 25;
+    // Sol göz
+    ctx.beginPath(); ctx.ellipse(-eyeOff, eyeY, eyeW, eyeH, 0, 0, Math.PI*2); ctx.fill();
+    // Sağ göz
+    ctx.beginPath(); ctx.ellipse(eyeOff, eyeY, eyeW, eyeH, 0, 0, Math.PI*2); ctx.fill();
+
+    // Ağız — konuşurken sese reaktif açılır
+    let mouthH = 2;
+    let mouthW = 22 + (seed % 6);
+    let mouthY = 22;
+    if (s.mode === 'speaking' && currentSpeakerId === p.id) {
+      mouthH = 4 + currentLevel * 28;
+      mouthW = 18 + currentLevel * 10;
+    } else if (s.mode === 'thinking') {
+      // Hafif düşünce kıvrımı
+      mouthH = 2;
+      mouthW = 14;
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, mouthY, mouthW/2, mouthH/2, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function setAiState(id, mode) {
+  orbStates[id].mode = mode;
+  const card = document.getElementById(`card-${id}`);
+  card.classList.remove('idle','thinking','speaking');
+  card.classList.add(mode);
+  const lbl = card.querySelector('.ai-state');
+  lbl.textContent = mode === 'thinking' ? 'DÜŞÜNÜYOR...' : mode === 'speaking' ? 'KONUŞUYOR' : 'HAZIR';
+}
+
+/* =========================================================
+   CONVERSATION RENDERING
+   ========================================================= */
+const conv = document.getElementById('conv-wrap');
+
+function pushUser(text) {
+  let partyLabel = null;
+  if (state.court && state.court.active) {
+    if (state.court.mode === 'dual') {
+      partyLabel = state.court.current === 'davaci'
+        ? `DAVACI ${state.court.davaci}` : `DAVALI ${state.court.davali}`;
+    } else {
+      partyLabel = `DAVACI ${state.court.davaci}`;
+    }
+  }
+  state.history.push({ author: 'USER', content: text, partyLabel });
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `<div class="author" style="color:#fff">${escapeHtml(partyLabel || 'SEN')}</div>${escapeHtml(text)}`;
+  conv.appendChild(div);
+  conv.scrollTop = conv.scrollHeight;
+}
+function pushAi(persona, text, target) {
+  state.history.push({ author: persona.id, content: text, target });
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.style.setProperty('--ai-color', persona.color);
+  const tgt = target ? `<span class="target">→ ${target}</span>` : '';
+  div.innerHTML = `<div class="author">${persona.name} ${tgt}</div>${escapeHtml(text)}`;
+  conv.appendChild(div);
+  conv.scrollTop = conv.scrollHeight;
+}
+function pushSystem(text) {
+  const div = document.createElement('div');
+  div.className = 'msg system';
+  div.textContent = text;
+  conv.appendChild(div);
+  conv.scrollTop = conv.scrollHeight;
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================================================
+   ORCHESTRATOR — tek API çağrısı ile tüm konuşmaları üret
+   Doğal toplantı dinamiği: kim konuşmalı, ne demeli, kim sözü kesiyor
+   ========================================================= */
+async function orchestrateMeetingStream(userMessage, onLine, onReaction, onMood) {
+  const scene = getActiveScene();
+  const aiList = state.ais.map(a => `- ${a.id} (${a.name}, ${a.role}): ${a.blurb}`).join('\n');
+  const validIds = state.ais.map(a => a.id).join(', ');
+  const validIdSet = new Set(state.ais.map(a => a.id));
+  const firstId = state.ais[0]?.id || 'X';
+  const secondId = state.ais[1]?.id || firstId;
+
+  const relBlock = scene.relationships ? `\nİLİŞKİLER (konuşmalara sızdır):\n${scene.relationships}\n` : '';
+  const memBlock = state.memory ? `\nÖNCEKİ HAFIZA (uygun yerde değin):\n${state.memory}\n` : '';
+
+  // Şu anki ruh halleri — sinirli/kırgın olanlar farklı davranır
+  const moodEntries = Object.entries(state.moods).filter(([_,m]) => m && m !== 'normal');
+  const moodBlock = moodEntries.length ? `\nŞU ANKİ RUH HALLERİ (mutlaka bu davranışı yansıt):\n${moodEntries.map(([id,m]) => `- ${id}: ${m}`).join('\n')}\nSinirli/kırgın olanlar daha az konuşur, kısa ve soğuk olur. Diğerleri "X küsmüş galiba" diye değinebilir.\n` : '';
+
+  const sys = `${scene.intro}
+
+KATILIMCILAR:
+${aiList}
+${relBlock}${memBlock}${moodBlock}
+
+== KURALLAR ==
+ÇOĞU ZAMAN 1 KİŞİ KONUŞUR: %55 → 1 kişi, %30 → 2 kişi, %12 → 3 kişi, %3 → 4+.
+Konu birinin alanına girmiyorsa SUSAR. Aynı fikri tekrar etmek YASAK.
+Onaylayacaksa SUSSUN — sadece YENİ bir şey ekleyen konuşur.
+Her replik MAX 10 KELİME. Tek cümle. Bazen 1-2 kelime: "Hmm.", "Yok ya.", "Saçmalama.", "Haha."
+Yağcılık YASAK. Otomatik onay YASAK.
+Söz kesebilir, gülebilir, kızabilirler. Karaktere sadık kal.
+
+== ÇIKTI FORMATI ==
+Üç tip satır var, hepsi AYRI satırlarda:
+
+1) KONUŞMA satırı (zorunlu):
+[${firstId}] kısa replik buraya.
+
+2) TEPKİ satırı (opsiyonel): Biri konuşurken bir başkası kelime kullanmadan tepki verir.
+[REACT:${secondId}] 😂
+Sadece 1 emoji. Örnekler: 😂 🙄 🤔 😡 💀 🫠 😬 👀 🤣 🤯 😏 🤡
+Konuşma çok belirgin tepki çekiyorsa kullan. Zorlamak yok.
+
+3) RUH HALİ güncellemesi (opsiyonel, sadece BÜYÜK değişimde, max 1-2 tane):
+[MOOD:${firstId}] sinirli
+Geçerli ruh halleri: normal, sinirli, kırgın, eğleniyor, soğuk, hayran, sıkılmış
+Kullanıcı bir karaktere ağır laf etti / hakaret etti → o karakter "sinirli" veya "kırgın" olur.
+Kullanıcı çok güzel bir şey paylaştı → karakter "eğleniyor" veya "hayran" olur.
+Önemsiz konularda RUH HALİ DEĞİŞTİRME.
+
+YALNIZCA bu üç format. Başka açıklama, JSON, tırnak yok.
+Geçerli ID'ler: ${validIds}${scene.overrideRules ? '\n' + scene.overrideRules : ''}${courtBlock()}`;
+
+  const history = state.history.map(m =>
+    m.author === 'USER'
+      ? `${m.partyLabel || 'KULLANICI'}: ${m.content}`
+      : `${m.author}: ${m.content}`
+  ).join('\n');
+
+  const c = state.court;
+  const speakerTag = (c && c.active)
+    ? (c.mode === 'dual'
+        ? (c.current === 'davaci' ? `DAVACI ${c.davaci}` : `DAVALI ${c.davali}`)
+        : `DAVACI ${c.davaci}`)
+    : 'Kullanıcı';
+
+  const userMsg = (history ? `[Önceki konuşma]\n${history}\n\n` : '') +
+                  `[${speakerTag} şimdi diyor ki]\n${userMessage}`;
+
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`
+    },
+    body: JSON.stringify({
+      model: state.model,
+      messages: [
+        { role: 'system', content: sys },
+        { role: 'user', content: userMsg }
+      ],
+      temperature: 1.0,
+      max_tokens: scene.maxTokens || 300,
+      stream: true
+    })
+  });
+  if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let textBuffer = '';
+
+  const reactRe = /^\s*\[REACT:([^\]\n]+)\]\s*(\S.*?)\s*$/i;
+  const moodRe  = /^\s*\[MOOD:([^\]\n]+)\]\s*(\S+)\s*$/i;
+  const lineRe  = /^\s*\[([^\]\n]+)\]\s*(.+?)\s*$/;
+  const tryEmit = (raw) => {
+    // REACT öncelikli (yoksa lineRe yakalar)
+    let m = raw.match(reactRe);
+    if (m) {
+      const id = m[1].trim();
+      const emoji = m[2].trim();
+      if (validIdSet.has(id) && emoji && onReaction) onReaction(id, emoji);
+      return;
+    }
+    m = raw.match(moodRe);
+    if (m) {
+      const id = m[1].trim();
+      const mood = m[2].trim().toLowerCase();
+      if (validIdSet.has(id) && onMood) onMood(id, mood);
+      return;
+    }
+    m = raw.match(lineRe);
+    if (m) {
+      const spk = m[1].trim();
+      const txt = m[2].trim();
+      if (validIdSet.has(spk) && txt) onLine(spk, txt);
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    // SSE event'leri \n\n ile ayrılır
+    const events = buffer.split('\n\n');
+    buffer = events.pop(); // sonuncu eksik olabilir
+    for (const ev of events) {
+      const lines = ev.split('\n');
+      for (const ln of lines) {
+        if (!ln.startsWith('data: ')) continue;
+        const payload = ln.slice(6).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const data = JSON.parse(payload);
+          const delta = data.choices?.[0]?.delta?.content || '';
+          if (!delta) continue;
+          textBuffer += delta;
+          // Tamamlanmış metin satırlarını emit et
+          let nlIdx;
+          while ((nlIdx = textBuffer.indexOf('\n')) !== -1) {
+            const line = textBuffer.slice(0, nlIdx);
+            textBuffer = textBuffer.slice(nlIdx + 1);
+            if (line.trim()) tryEmit(line);
+          }
+        } catch(_) {}
+      }
+    }
+  }
+  // Kalan
+  if (textBuffer.trim()) tryEmit(textBuffer);
+}
+
+// Mahkeme bağlamı — system prompt'a eklenir
+function courtBlock() {
+  const c = state.court;
+  if (!c || !c.active) return '';
+  if (c.mode === 'dual') {
+    return `
+
+== DURUŞMA BİLGİSİ (İKİ TARAFLI) ==
+DAVACI: ${c.davaci}  (davayı açan taraf)
+DAVALI: ${c.davali}  (kendini savunan taraf)
+- Her iki tarafın da gerçek insan olduğunu, dönüşümlü konuştuğunu varsay.
+- HÂKİM TARIK İKİSİNE DE söz hakkı verir, isimleriyle hitap eder: "Davacı ${c.davaci}, iddianızı dinliyoruz." / "Davalı ${c.davali}, savunmanız?"
+- AV. BERK = DAVACI ${c.davaci}'nın avukatı. AV. EZGİ = DAVALI ${c.davali}'nın avukatı.
+- Konuşan tarafın kim olduğu mesaj başında belirtilir ([DAVACI ...] / [DAVALI ...]). Buna göre tepki ver.
+- Henüz iki taraf da konuşmadıysa hâkim eksik tarafı çağırır, esastan karar VERMEZ.
+- KARAR: Hâkim "Herkes ayağa kalksın." der, sonra resmi dille: "Mahkememiz ... gerekçesiyle, DAVACI ${c.davaci} / DAVALI ${c.davali} HAKLI bulunmuştur." + somut sonuç (tazminat/ret/uyarı). Karar satırı: [TARIK] KARAR: ...`;
+  }
+  return `
+
+== DURUŞMA BİLGİSİ (TEK TARAFLI) ==
+DAVACI: ${c.davaci} (kullanıcı, kendini anlatır)
+- Karşı taraf fiziken yok; AV. EZGİ karşı tarafı TEMSİLEN saldırır, kullanıcının anlattığı kişinin yerine geçer.
+- HÂKİM TARIK davacıya söz hakkı verir, ek soru sorabilir ("${c.davaci}, peki o gün ne oldu?").
+- KARAR: Hâkim "Herkes ayağa kalksın." der, sonra resmi dille: "Mahkememiz ... gerekçesiyle DAVACI ${c.davaci} HAKLI/HAKSIZ bulunmuştur." + somut sonuç. Karar satırı: [TARIK] KARAR: ...`;
+}
+
+// Geriye uyumluluk için (sahip olmadığımız hiçbir yer çağırmıyor ama dursun)
+async function orchestrateMeeting(userMessage) {
+  const lines = [];
+  await orchestrateMeetingStream(userMessage, (spk, text) => lines.push({ speaker: spk, text }));
+  return lines;
+}
+
+// (legacy temizlendi)
+
+/* =========================================================
+   OPENAI CALL (per-AI — tartışma modunda kullanılır)
+   ========================================================= */
+async function callOpenAI(messages) {
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`
+    },
+    body: JSON.stringify({
+      model: state.model,
+      messages,
+      temperature: 0.85,
+      max_tokens: 90    // kısa & hızlı
+    })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`API hatası (${res.status}): ${err}`);
+  }
+  const data = await res.json();
+  return data.choices[0].message.content.trim();
+}
+
+/* Build context for one persona based on shared history */
+function buildContextFor(persona, extraInstruction) {
+  const others = state.ais.filter(a => a.id !== persona.id).map(a => `${a.name} (${a.role})`).join(', ');
+  const sys = persona.system + (others ? `\n\nKonseydeki diğer üyeler: ${others || 'yok'}.` : '') +
+    (extraInstruction ? `\n\n${extraInstruction}` : '');
+  const msgs = [{ role: 'system', content: sys }];
+  // Convert shared history
+  for (const m of state.history) {
+    if (m.author === 'USER') {
+      msgs.push({ role: 'user', content: m.content });
+    } else if (m.author === persona.id) {
+      msgs.push({ role: 'assistant', content: m.content });
+    } else {
+      // Another AI's message — surface as a user-tagged turn so this persona "hears" it
+      const author = PERSONAS_ALL().find(p => p.id === m.author)?.name || m.author;
+      const tag = m.target ? ` (${author} → ${m.target})` : ` (${author})`;
+      msgs.push({ role: 'user', content: `[${author}${m.target ? ' → ' + m.target : ''}]: ${m.content}` });
+    }
+  }
+  return msgs;
+}
+
+/* =========================================================
+   FLOW: user sends -> each AI responds in sequence
+   ========================================================= */
+async function userTurn(text) {
+  if (state.realtime) { return; }   // Realtime modunda doğrudan ses → ses
+  if (state.busy) return;
+  state.busy = true;
+  pauseListening();
+  document.getElementById('send-btn').disabled = true;
+  setStatus('İŞLENİYOR');
+  pushUser(text);
+
+  // Tüm üyeler "düşünüyor" durumunda — ilk replik gelene kadar
+  for (const ai of state.ais) setAiState(ai.id, 'thinking');
+
+  let audioChain = Promise.resolve();
+  let firstLineSeen = false;
+
+  try {
+    await orchestrateMeetingStream(
+      text,
+      // onLine
+      (spkId, lineText) => {
+        const ai = state.ais.find(a => a.id === spkId);
+        if (!ai) return;
+        pushAi(ai, lineText);
+
+        // KARAR tespiti — hâkim karar verdiyse overlay biriktir
+        if (state.court && state.court.active) {
+          const km = lineText.match(/KARAR\s*[:：]\s*(.+)/i);
+          if (km && (spkId === 'TARIK' || /h[âa]kim/i.test(ai.name))) {
+            _pendingVerdict = km[1].trim();
+          }
+        }
+
+        if (!firstLineSeen) {
+          firstLineSeen = true;
+          for (const a of state.ais) if (a.id !== ai.id) setAiState(a.id, 'idle');
+        }
+
+        audioChain = audioChain.then(() => {
+          if (state.voiceOn) {
+            setStatus(`${ai.name}`);
+            return speak(ai.id, lineText);
+          }
+          setAiState(ai.id, 'speaking');
+          return sleep(estimateSpeakTime(lineText)).then(() => setAiState(ai.id, 'idle'));
+        });
+      },
+      // onReaction
+      (id, emoji) => {
+        showReaction(id, emoji);
+      },
+      // onMood
+      (id, mood) => {
+        setMood(id, mood);
+      }
+    );
+  } catch (e) {
+    pushSystem(`HATA: ${e.message}`);
+    for (const ai of state.ais) setAiState(ai.id, 'idle');
+  }
+
+  // Hiç replik gelmeseydi düşünme durumlarını temizle
+  if (!firstLineSeen) {
+    for (const ai of state.ais) setAiState(ai.id, 'idle');
+  }
+
+  await audioChain;
+
+  // Karar verildiyse tüm replikler okunduktan sonra overlay göster
+  if (_pendingVerdict) {
+    const v = _pendingVerdict; _pendingVerdict = null;
+    setTimeout(() => showVerdict(v), 400);
+  }
+
+  state.busy = false;
+  document.getElementById('send-btn').disabled = false;
+  setStatus(state.handsFree ? 'DİNLENİYOR' : 'HAZIR');
+  if (state.handsFree) startListeningLoop();
+}
+let _pendingVerdict = null;
+
+/* =========================================================
+   FLOW: debate — AIs respond to each other, no user input
+   ========================================================= */
+async function startDebate() {
+  if (state.busy) return;
+  if (state.ais.length < 2) { pushSystem('Tartışma için en az 2 yapay zeka gerekli.'); return; }
+  state.busy = true;
+  document.getElementById('send-btn').disabled = true;
+  pushSystem('⚡ KONSEY TARTIŞMASI BAŞLADI');
+
+  const rounds = 2;
+  let audioChain = Promise.resolve();
+  for (let r = 0; r < rounds; r++) {
+    for (let i = 0; i < state.ais.length; i++) {
+      const speaker = state.ais[i];
+      const target = state.ais[(i+1) % state.ais.length];
+      setAiState(speaker.id, 'thinking');
+      try {
+        const instr = `Şimdi sıra sende. Doğrudan ${target.name}'a hitap et — onun son söylediğine itiraz et veya keskin bir soru sor. "${target.name}," diye başla. ÇOK KISA ve sert ol.`;
+        const msgs = buildContextFor(speaker, instr);
+        const reply = await callOpenAI(msgs);
+        pushAi(speaker, reply, target.name);
+        if (state.voiceOn) {
+          audioChain = audioChain.then(() => speak(speaker.id, reply));
+        } else {
+          setAiState(speaker.id, 'idle');
+        }
+      } catch (e) {
+        pushSystem(`HATA (${speaker.name}): ${e.message}`);
+        setAiState(speaker.id, 'idle');
+      }
+    }
+  }
+  await audioChain;
+
+  pushSystem('// TARTIŞMA SONA ERDİ');
+  state.busy = false;
+  document.getElementById('send-btn').disabled = false;
+}
+
+function estimateSpeakTime(text) {
+  return Math.min(1800, 300 + text.length * 8);
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* =========================================================
+   INPUT WIRING
+   ========================================================= */
+const input = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+
+function send() {
+  const t = input.value.trim();
+  if (!t) return;
+  input.value = '';
+  userTurn(t);
+}
+sendBtn.addEventListener('click', send);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+document.getElementById('debate-btn').addEventListener('click', startDebate);
+
+document.getElementById('reset-btn').addEventListener('click', async () => {
+  if (!confirm('Konuşmayı kapat ve sahne seçimine dön?')) return;
+  setStatus('HAFIZA KAYDEDİLİYOR');
+  await persistMemoryNow();
+  location.reload();
+});
+
+// Sayfa kapanırken hafızayı kaydet (best effort)
+window.addEventListener('beforeunload', () => {
+  if (state.history.length >= 2) {
+    // sync versiyon yok; sadece son özeti varsa onu kullan
+  }
+});
+
+document.getElementById('summary-btn').addEventListener('click', async () => {
+  if (state.busy) return;
+  setStatus('ÖZETLENİYOR');
+  const s = await generateSummary();
+  if (s) {
+    pushSystem('📝 ÖZET: ' + s);
+    // Konuşma kutusu gizli olduğu için modal göster
+    showFloatingMessage('📝 ÖZET', s);
+  } else {
+    pushSystem('Özet üretilemedi');
+  }
+  setStatus(state.handsFree ? 'DİNLENİYOR' : 'HAZIR');
+});
+
+document.getElementById('prompts-btn').addEventListener('click', () => {
+  const scene = getActiveScene();
+  const prompts = scene.prompts || [];
+  if (!prompts.length) return;
+  showPromptPicker(prompts);
+});
+
+function showFloatingMessage(title, body) {
+  const old = document.getElementById('floating-msg');
+  if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'floating-msg';
+  div.className = 'floating-msg';
+  div.innerHTML = `
+    <div class="fm-head">${title}<button class="fm-close">✕</button></div>
+    <div class="fm-body">${escapeHtml(body)}</div>
+  `;
+  div.querySelector('.fm-close').addEventListener('click', () => div.remove());
+  document.body.appendChild(div);
+  setTimeout(() => { if (div.parentNode) div.remove(); }, 15000);
+}
+
+function showPromptPicker(prompts) {
+  const old = document.getElementById('floating-msg');
+  if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'floating-msg';
+  div.className = 'floating-msg';
+  div.innerHTML = `
+    <div class="fm-head">💡 ÖRNEK PROMPTLAR<button class="fm-close">✕</button></div>
+    <div class="fm-body">
+      <div class="prompts-chips">
+        ${prompts.map((p, i) => `<button class="prompt-chip" data-i="${i}">${escapeHtml(p)}</button>`).join('')}
+      </div>
+    </div>
+  `;
+  div.querySelector('.fm-close').addEventListener('click', () => div.remove());
+  div.querySelectorAll('.prompt-chip').forEach((btn, i) => {
+    btn.addEventListener('click', () => { div.remove(); userTurn(prompts[i]); });
+  });
+  document.body.appendChild(div);
+}
+
+// MIC BUTONU: BASILI TUT KONUŞ (mouse + touch + space tuşu)
+const micBtn = document.getElementById('mic-btn');
+micBtn.textContent = '🎤 BASILI TUT';
+micBtn.title = 'Basılı tut konuş, bırakınca AI cevaplar (SPACE tuşu da olur)';
+
+// Mouse
+micBtn.addEventListener('mousedown', (e) => { e.preventDefault(); startPushToTalk(); });
+micBtn.addEventListener('mouseup', stopPushToTalk);
+micBtn.addEventListener('mouseleave', () => { if (pttActive) stopPushToTalk(); });
+// Touch
+micBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startPushToTalk(); }, { passive: false });
+micBtn.addEventListener('touchend', (e) => { e.preventDefault(); stopPushToTalk(); });
+micBtn.addEventListener('touchcancel', stopPushToTalk);
+
+document.getElementById('realtime-btn').addEventListener('click', toggleRealtime);
+
+const voiceBtn = document.getElementById('voice-btn');
+voiceBtn.addEventListener('click', () => {
+  state.voiceOn = !state.voiceOn;
+  voiceBtn.textContent = state.voiceOn ? '🔊 SES: AÇIK' : '🔇 SES: KAPALI';
+  voiceBtn.classList.toggle('off', !state.voiceOn);
+  if (!state.voiceOn && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch(_) {}
+  }
+});
+
+document.getElementById('handsfree-btn').addEventListener('click', () => {
+  state.handsFree = !state.handsFree;
+  updateHandsFreeBtn();
+  if (state.handsFree && !state.busy) {
+    ensureAudioCtx();
+    startListeningLoop();
+  } else {
+    pauseListening();
+    setStatus('HAZIR');
+  }
+});
+
+// SPACE = BASILI TUT KONUŞ (sağlam versiyon)
+let spaceHeld = false;
+function inTextField() {
+  const ae = document.activeElement;
+  return ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+}
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space') return;
+  if (inTextField()) return;            // input'a yazıyorsa boşluk girsin
+  // Browser SPACE'i odaktaki butona tıklama olarak yorumlamasın diye:
+  e.preventDefault();
+  if (e.repeat) return;                 // hold sırasında çoklu tetik gelmesin
+  if (spaceHeld) return;
+  if (state.busy || state.realtime) return;
+  // Eğer bir buton odaktaysa blur et — yoksa keyup'ta click tetiklenir
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+    document.activeElement.blur();
+  }
+  spaceHeld = true;
+  startPushToTalk();
+});
+document.addEventListener('keyup', (e) => {
+  if (e.code !== 'Space') return;
+  if (inTextField()) return;
+  e.preventDefault();
+  if (!spaceHeld) return;
+  spaceHeld = false;
+  stopPushToTalk();
+});
+// Pencere odaktan çıkarsa kayıt asılı kalmasın
+window.addEventListener('blur', () => {
+  if (spaceHeld) { spaceHeld = false; stopPushToTalk(); }
+});
+</script>
+</body>
+</html>

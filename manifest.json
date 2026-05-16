@@ -1,0 +1,19 @@
+{
+  "name": "NEXUS // Multi-AI Sahne Simülatörü",
+  "short_name": "NEXUS",
+  "description": "Birden fazla yapay zeka karakterini bir araya getirip sesli sohbet et.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape-primary",
+  "background_color": "#03060d",
+  "theme_color": "#00e5ff",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

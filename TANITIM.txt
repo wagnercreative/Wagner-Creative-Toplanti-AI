@@ -1,0 +1,62 @@
+🎙️ WAGNER CREATIVE — Çok Kişilikli AI Sahne Simülatörü
+═══════════════════════════════════════════════════════════════
+
+Kendi bilgisayarında çalışan, birden fazla yapay zekayı bir araya
+getiren sesli bir sohbet aracı. Sen konuşuyorsun, onlar hem seninle
+hem birbirleriyle tartışıyor, itiraz ediyor, dalga geçiyor, gülüyor —
+gerçek bir oda gibi.
+
+
+NE YAPABİLİRSİN?
+───────────────────────────────────────────────────────────────
+
+11 hazır sahne:
+
+🌐 KONSEY            1-5 farklı kişilikle özgür sohbet
+⚖️ AI MAHKEMESİ      Davanı anlat; senin avukatın karşı avukatla
+                     kapışır, hâkim karar verir, tutanağı indirirsin
+                     (tek/iki taraflı, itiraz/temyiz dahil)
+😇 MELEK vs ŞEYTAN   Bir ikilemde biri seni doğru yola, diğeri kötüye
+🔥 SICAK KOLTUK      Kendini tanıt, 3 AI seni acımasızca roast etsin
+💼 YATIRIMCI PANELİ  İş fikrini sun, 5 yatırımcı sorguya çeksin
+⏳ ZAMAN PANELİ      1900, 2024 ve 2100'den AI'lar kendi çağından
+🍽️ TÜRK SOFRASI      Anne, baba, abla, dayı, yenge dinamikleri
+☕ KAFE SOHBETİ      3 yakın arkadaş dedikodu modu
+💔 İLİŞKİ PANELİ     Ex, sevgili, kıskanç arkadaş çekiştirsin
+🎤 TALK SHOW         Sunucu + bilim insanı + komedyen
+📰 GÜNDEM            Bir haber yapıştır, 3 görüş tartışsın
+
+✨ KENDİ SAHNENİ YARAT
+Annen, baban, patronun, hayali bir karakter — isim + kişilik + ses
+seç, kendine özel bir konsey kur. Sahneni dosya olarak arkadaşlarınla
+paylaşabilirsin.
+
+
+ÖZELLİKLER
+───────────────────────────────────────────────────────────────
+🎤 Bas-konuş veya eller serbest mod — gerçek sesle konuşursun,
+   onlar farklı seslerle yanıtlar
+🎭 Konuşan AI ekranda öne çıkar, sinematik
+😂 Birbirlerine emoji tepkileri atarlar
+🧠 Kalıcı hafıza — seni hatırlarlar, "geçen sefer şunu demiştin" der
+⚡ Realtime mod — gerçek zamanlı, sözünü kesilebilen sohbet
+📱 Masaüstüne uygulama gibi yüklenebilir
+
+
+NASIL BAŞLARIM?
+───────────────────────────────────────────────────────────────
+1. Klasörü masaüstüne çıkar
+2. BENI_OKU.txt dosyasını aç ve oku (5 dk, her şey adım adım)
+3. Kendi ücretsiz OpenAI API anahtarını al (kılavuzda anlatılıyor)
+4. BASLAT.bat'a çift tıkla — tarayıcıda açılır
+
+⚙️ Windows · Chrome/Edge · OpenAI API anahtarı gerekir
+   (kullanım çok ucuz, ~5$ ile haftalarca)
+🔒 Verilerin sadece OpenAI'ya gider; anahtarın yalnızca senin
+   tarayıcında saklanır, kimseye gitmez.
+
+Eğlencesine, içerik üretmeye, karar vermeye, kafa dağıtmaya —
+nasıl istersen.
+
+İyi sahneler! 🎬
+═══════════════════════════════════════════════════════════════
